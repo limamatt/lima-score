@@ -700,7 +700,7 @@ def regras_vagas(ids, idx, times, posicoes, token):
 
 
 def montar_cenarios(ids, idx, times, restantes, proximo, resultados, posicoes, pts, direta=None, g_hoje=4, pular=None,
-                    pre=None, g_pre=None, certeza=None, g_min=None, n_pre=0):
+                    pre=None, g_pre=None, certeza=None, g_min=None, n_pre=0, rodada_vigente=None):
     """Para cada clube que ainda briga pelo G4 ou contra o Z4: o que muda com o resultado do
     próximo jogo, para quem torcer (quem secar) e quantos pontos deixam a vaga praticamente certa.
     Tudo sai das mesmas simulações do fim do campeonato."""
@@ -752,10 +752,18 @@ def montar_cenarios(ids, idx, times, restantes, proximo, resultados, posicoes, p
             jogo, adv, em_casa = proximo[t]
             res = resultados[jogo["id"]]
             vence, empata, perde = (res == (0 if em_casa else 2)), (res == 1), (res == (2 if em_casa else 0))
-            prox = dict(jogo=jogo["id"], adversario=adv, em_casa=em_casa,
-                        vence=pc(vence), empata=pc(empata), perde=pc(perde))
+            # se o clube já jogou a rodada que está em andamento, o que importa agora são os jogos
+            # que ainda faltam nela (quem secar), não o próximo jogo dele
+            ja_jogou = rodada_vigente is not None and jogo["matchday"] != rodada_vigente and \
+                any(j["matchday"] == rodada_vigente for j in restantes)
+            if ja_jogou:
+                prox = None
+                rodada = rodada_vigente
+            else:
+                prox = dict(jogo=jogo["id"], adversario=adv, em_casa=em_casa,
+                            vence=pc(vence), empata=pc(empata), perde=pc(perde))
+                rodada = jogo["matchday"]
             # quem secar: jogos da mesma rodada (sem o clube) cujo resultado mais mexe na chance dele
-            rodada = jogo["matchday"]
             torcidas = []
             for j in restantes:
                 if j["matchday"] != rodada or t in (j["homeTeam"]["id"], j["awayTeam"]["id"]) or j["id"] not in resultados:
@@ -789,7 +797,14 @@ def montar_cenarios(ids, idx, times, restantes, proximo, resultados, posicoes, p
                     break
             # combinação que decide já nesta rodada (vencer/perder + o resultado de quem secar)
             decide = None
-            if torcidas:
+            if torcidas and ja_jogou:
+                alvo = torcidas[0]
+                r = resultados[alvo["jogo"]]
+                k = ["casa", "empate", "fora"].index(alvo["torcer"])
+                v = pc(r == k) if sobe else pc(r != k)
+                if v is not None and v >= 99.5:
+                    decide = dict(tipo="garante" if sobe else "cai", com="ja_jogou", jogo=alvo["jogo"], torcer=alvo["torcer"])
+            elif torcidas:
                 alvo = torcidas[0]
                 r = resultados[alvo["jogo"]]
                 k = ["casa", "empate", "fora"].index(alvo["torcer"])
@@ -812,7 +827,8 @@ def montar_cenarios(ids, idx, times, restantes, proximo, resultados, posicoes, p
                 ref = tabela[16] if pos <= 16 else tabela[15]
             saida.append(dict(time=t, zona=zona, chance=round(chance, 1), pos=pos, pts=pts_de[t], jogos=faltam[t],
                               linha=dict(time=ref, pos=times[ref]["position"], dif=pts_de[t] - pts_de[ref]),
-                              proximo=prox, secar=torcidas[:3], meta=meta, decide=decide, matematica=matematica))
+                              proximo=prox, secar=torcidas[:3], meta=meta, decide=decide, matematica=matematica,
+                              ja_jogou=ja_jogou, rodada=rodada))
     saida.sort(key=lambda c: (c["zona"], c["pos"]))
     return saida
 
@@ -1012,10 +1028,23 @@ def main():
     certezas_matematicas(saida_times, restantes, vagas)
     lib_ = vagas.get("libertadores") or {}
     g_min = vagas["grupos"] - (1 if (vagas.get("copa") or {}).get("rebaixado_hoje") else 0)
+    datas_rod = {}
+    for j in jogos:
+        datas_rod.setdefault(j["matchday"], []).append(j["utcDate"])
+    tipica = {r: sorted(v)[len(v) // 2] for r, v in datas_rod.items()}
+    def _adiado(j):
+        try:
+            return (datetime.fromisoformat(j["utcDate"].replace("Z", "+00:00"))
+                    - datetime.fromisoformat(tipica[j["matchday"]].replace("Z", "+00:00"))).days > 7
+        except Exception:
+            return False
+    pend_rod = [j["matchday"] for j in restantes if not _adiado(j)]
+    rodada_vigente = min(pend_rod) if pend_rod else None
     cenarios = montar_cenarios(ids, idx, times, restantes, proximo, resultados, posicoes, pts,
                                direta=v_grupos, g_hoje=vagas["grupos"], pular=vagas["copa"]["time"],
                                pre=v_pre, g_pre=vagas["grupos"] + vagas["pre"],
-                               certeza={t["id"]: t.get("certeza", {}) for t in saida_times}, g_min=g_min, n_pre=vagas["pre"])
+                               certeza={t["id"]: t.get("certeza", {}) for t in saida_times}, g_min=g_min, n_pre=vagas["pre"],
+                               rodada_vigente=rodada_vigente)
     # nos cenários (chances condicionais), 100% e 0% saem das simulações e não são prova: 99,99% e 0,01%
     def _sem_certeza(x):
         if isinstance(x, dict):

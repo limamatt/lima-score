@@ -719,8 +719,24 @@
         el('div', { class: 'cen-chips' }, chip('Se vencer', p.vence, 'v'), chip('Se empatar', p.empata, 'e'), chip('Se perder', p.perde, 'd')),
         el('div', { class: 'small cen-obs', text: `Chance ${rot} depois de cada resultado.` })));
     }
+    if (!p && c.ja_jogou) {
+      card.append(el('div', { class: 'cen-bloco' },
+        el('div', { class: 'cen-k', text: `Já jogou na ${c.rodada}ª rodada` }),
+        el('div', { class: 'small cen-obs', text: 'Agora depende dos jogos que ainda faltam nesta rodada. O próximo jogo dele entra na conta quando a rodada terminar.' })));
+    }
     // decide na rodada
-    if (c.decide) {
+    if (c.decide && c.decide.com === 'ja_jogou') {
+      const j = D.jogos.find((y) => y.id === c.decide.jogo);
+      if (j) {
+        const torc = c.decide.torcer === 'empate' ? `${nomeT(j.casa)} e ${nomeT(j.fora)} empatarem`
+          : `o ${nomeT(c.decide.torcer === 'casa' ? j.casa : j.fora)} vencer o ${nomeT(c.decide.torcer === 'casa' ? j.fora : j.casa)}`;
+        const nao = c.decide.torcer === 'empate' ? `não houver empate entre ${nomeT(j.casa)} e ${nomeT(j.fora)}`
+          : `o ${nomeT(c.decide.torcer === 'casa' ? j.casa : j.fora)} não vencer`;
+        card.append(el('p', { class: 'cen-decide ' + (g4 ? 'bom' : 'ruim'),
+          text: g4 ? `Praticamente garante ${pre ? 'ao menos a pré-Liberta' : 'a vaga na Liberta'} já nesta rodada se ${torc}.`
+            : `Fica praticamente rebaixado nesta rodada se ${nao}.` }));
+      }
+    } else if (c.decide) {
       const j = D.jogos.find((y) => y.id === c.decide.jogo);
       if (j) {
         const torc = c.decide.torcer === 'empate' ? `${nomeT(j.casa)} e ${nomeT(j.fora)} empatarem`
@@ -737,7 +753,7 @@
         const f = frasesTorcida(x);
         if (f) ul.append(el('li', null, el('span', { text: f }), el('span', { class: 'small num', text: ` → ${pct(x.se_der)} ${rot} (senão ${pct(x.se_nao)})` })));
       });
-      card.append(el('div', { class: 'cen-bloco' }, el('div', { class: 'cen-k', text: 'Quem secar nesta rodada' }), ul));
+      card.append(el('div', { class: 'cen-bloco' }, el('div', { class: 'cen-k', text: c.ja_jogou ? 'Quem secar no resto da rodada' : 'Quem secar nesta rodada' }), ul));
     }
     // meta de pontos
     const m = c.meta;
