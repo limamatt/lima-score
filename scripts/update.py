@@ -931,6 +931,43 @@ def main():
     times = {r["team"]["id"]: r for r in linhas}
     ids = list(times)
 
+    # a fonte grátis às vezes demora horas para fechar um jogo que já acabou; se a ESPN já encerrou,
+    # o jogo conta como disputado em tudo (tabela, chances, cenários), com o placar final dela
+    try:
+        _est = json.loads((ROOT / "data" / "estatisticas.json").read_text(encoding="utf-8")).get("jogos", {})
+    except Exception:
+        _est = {}
+    corrigidos = []
+    for j in jogos:
+        e = _est.get(str(j["id"])) or {}
+        if j["status"] != "FINISHED" and e.get("estado") == "post" and e.get("placar") \
+                and j["homeTeam"]["id"] in times and j["awayTeam"]["id"] in times:
+            gc, gf = int(e["placar"]["casa"]), int(e["placar"]["fora"])
+            j["status"] = "FINISHED"
+            j["score"]["fullTime"] = {"home": gc, "away": gf}
+            j["score"]["winner"] = "HOME_TEAM" if gc > gf else "AWAY_TEAM" if gf > gc else "DRAW"
+            corrigidos.append(j)
+    for j in corrigidos:   # e a tabela da fonte grátis ainda não tem esse resultado: soma na mão
+        gc, gf = j["score"]["fullTime"]["home"], j["score"]["fullTime"]["away"]
+        for tid, pro, contra in ((j["homeTeam"]["id"], gc, gf), (j["awayTeam"]["id"], gf, gc)):
+            r = times[tid]
+            r["playedGames"] += 1
+            r["goalsFor"] += pro
+            r["goalsAgainst"] += contra
+            r["goalDifference"] = r["goalsFor"] - r["goalsAgainst"]
+            if pro > contra:
+                r["won"] += 1
+                r["points"] += 3
+            elif pro == contra:
+                r["draw"] += 1
+                r["points"] += 1
+            else:
+                r["lost"] += 1
+    if corrigidos:
+        ordem = sorted(times.values(), key=lambda r: (-r["points"], -r["won"], -r["goalDifference"], -r["goalsFor"], r["team"]["name"]))
+        for k, r in enumerate(ordem, 1):
+            r["position"] = k
+        print(f"{len(corrigidos)} jogo(s) já encerrado(s) na ESPN entraram na tabela antes da fonte grátis.")
     encerrados = [j for j in jogos if j["status"] == "FINISHED"]
     restantes = [j for j in jogos if j["status"] not in ("FINISHED", "CANCELLED", "AWARDED")
                  and j["homeTeam"]["id"] in times and j["awayTeam"]["id"] in times]

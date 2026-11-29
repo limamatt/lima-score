@@ -706,7 +706,20 @@
         el('div', { class: 'nc-jogos' }, jogos.map((j) => {
           const casa = j.casa === c.time, adv = casa ? j.fora : j.casa;
           return el('div', { class: 'nc-j' }, escudo(adv), el('span', { text: T[adv] ? T[adv].nome : '' }), el('i', { class: casa ? 'casa' : 'fora', text: casa ? 'Casa' : 'Fora' }));
-        }))));
+        })),
+        // resultados de outros jogos que ajudam (os que mais baixam o risco)
+        el('div', { class: 'nc-torcer' },
+          el('span', { class: 'nc-tk', text: c.ja_jogou ? 'Torcer no resto da rodada' : 'Torcer nesta rodada' }),
+          (c.secar || []).length
+            ? (c.secar || []).slice(0, 3).map((x) => {
+              const j = D.jogos.find((y) => y.id === x.jogo);
+              if (!j) return '';
+              const txt = x.torcer === 'empate' ? `Empate em ${nomeT(j.casa)} x ${nomeT(j.fora)}`
+                : `${nomeT(x.torcer === 'casa' ? j.casa : j.fora)} vencer o ${nomeT(x.torcer === 'casa' ? j.fora : j.casa)}`;
+              return el('span', { class: 'nc-t' }, x.torcer === 'empate' ? '' : escudo(x.torcer === 'casa' ? j.casa : j.fora), el('b', { text: txt }),
+                el('small', { class: 'num', text: ` risco vai a ${pct(x.se_der)} (senão ${pct(x.se_nao)})` }));
+            })
+            : el('span', { class: 'nc-t vazio', text: 'Nenhum outro resultado desta rodada muda muito a situação dele.' }))));
     });
     return el('section', null, secHead('A luta pra não cair', 'O que fazer para não ser rebaixado?', null),
       el('div', { class: 'card nc' },
