@@ -1,0 +1,24 @@
+name: Teste cartola
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json,urllib.request
+          def get(u):
+              return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}),timeout=30))
+          d=get("https://api.cartola.globo.com/atletas/mercado")
+          print(list(d.keys()))
+          a=d["atletas"]; print(len(a)); print(json.dumps(a[0],ensure_ascii=False)[:900])
+          cl=d["clubes"]; print({k:v["nome"] for k,v in list(cl.items())[:40]})
+          top=sorted(a,key=lambda x:-(x.get("scout") or {}).get("A",0))[:15]
+          for x in top: print(x["apelido"], cl[str(x["clube_id"])]["nome"], x["scout"].get("A"), x["scout"].get("G"), x.get("jogos_num"))
+          try:
+              s=get("https://api.cartola.globo.com/mercado/status"); print("status", {k:s.get(k) for k in ("rodada_atual","status_mercado","temporada")})
+          except Exception as e: print("status erro",e)
+          try:
+              p=get("https://api.cartola.globo.com/atletas/pontuados/36"); print("pontuados 36", len(p.get("atletas") or {}), json.dumps(list((p.get("atletas") or {}).values())[:1],ensure_ascii=False)[:500])
+          except Exception as e: print("pontuados erro",e)
+          PY
