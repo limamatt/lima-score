@@ -947,27 +947,41 @@ def main():
             j["score"]["fullTime"] = {"home": gc, "away": gf}
             j["score"]["winner"] = "HOME_TEAM" if gc > gf else "AWAY_TEAM" if gf > gc else "DRAW"
             corrigidos.append(j)
-    for j in corrigidos:   # e a tabela da fonte grátis ainda não tem esse resultado: soma na mão
-        gc, gf = j["score"]["fullTime"]["home"], j["score"]["fullTime"]["away"]
-        for tid, pro, contra in ((j["homeTeam"]["id"], gc, gf), (j["awayTeam"]["id"], gf, gc)):
+    # a tabela é refeita a partir dos jogos encerrados: a da fonte grátis às vezes já inclui um jogo
+    # que ainda está como "em andamento" (ou não inclui um já encerrado), e o número de jogos sai errado
+    if True:
+        conta = {tid: dict(playedGames=0, won=0, draw=0, lost=0, goalsFor=0, goalsAgainst=0, points=0) for tid in times}
+        for j in jogos:
+            if j["status"] != "FINISHED" or j["homeTeam"]["id"] not in times or j["awayTeam"]["id"] not in times:
+                continue
+            gc, gf = j["score"]["fullTime"]["home"], j["score"]["fullTime"]["away"]
+            if gc is None or gf is None:
+                continue
+            for tid, pro, contra in ((j["homeTeam"]["id"], gc, gf), (j["awayTeam"]["id"], gf, gc)):
+                c = conta[tid]
+                c["playedGames"] += 1
+                c["goalsFor"] += pro
+                c["goalsAgainst"] += contra
+                if pro > contra:
+                    c["won"] += 1
+                    c["points"] += 3
+                elif pro == contra:
+                    c["draw"] += 1
+                    c["points"] += 1
+                else:
+                    c["lost"] += 1
+        difs = []
+        for tid, c in conta.items():
             r = times[tid]
-            r["playedGames"] += 1
-            r["goalsFor"] += pro
-            r["goalsAgainst"] += contra
-            r["goalDifference"] = r["goalsFor"] - r["goalsAgainst"]
-            if pro > contra:
-                r["won"] += 1
-                r["points"] += 3
-            elif pro == contra:
-                r["draw"] += 1
-                r["points"] += 1
-            else:
-                r["lost"] += 1
-    if corrigidos:
+            if r["points"] != c["points"] or r["playedGames"] != c["playedGames"]:
+                difs.append(f'{r["team"]["name"]}: {r["playedGames"]}j/{r["points"]}p -> {c["playedGames"]}j/{c["points"]}p')
+            r.update(c)
+            r["goalDifference"] = c["goalsFor"] - c["goalsAgainst"]
         ordem = sorted(times.values(), key=lambda r: (-r["points"], -r["won"], -r["goalDifference"], -r["goalsFor"], r["team"]["name"]))
         for k, r in enumerate(ordem, 1):
             r["position"] = k
-        print(f"{len(corrigidos)} jogo(s) já encerrado(s) na ESPN entraram na tabela antes da fonte grátis.")
+        if difs:
+            print("Tabela refeita pelos jogos encerrados:", "; ".join(difs))
     encerrados = [j for j in jogos if j["status"] == "FINISHED"]
     restantes = [j for j in jogos if j["status"] not in ("FINISHED", "CANCELLED", "AWARDED")
                  and j["homeTeam"]["id"] in times and j["awayTeam"]["id"] in times]
