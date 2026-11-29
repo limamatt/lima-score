@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "data" / "site.json"
 NOTICIAS = ROOT / "data" / "noticias.json"
 ARQUIVOS = ["data/site.json", "data/noticias.json", "data/videos.json", "data/estatisticas.json", "data/lives.json",
-            "data/escalacoes.json", "data/jogadores.json", "data/vagas.json", "data/provaveis_ge.json", "data/arbitros_cbf.json", "data/gols_avisados.json"]
+            "data/escalacoes.json", "data/jogadores.json", "data/vagas.json", "data/provaveis_ge.json", "data/arbitros_cbf.json", "data/gols_avisados.json", "data/cartola.json"]
 DURACAO_MAX = int(5.5 * 3600)  # fica ligado enquanto houver jogo (limite de segurança: 5h30)
 INTERVALO = 30              # segundos entre conferências durante os jogos
 ESPACO_ENTRE_PUBLICACOES = 6 * 60  # site completo: no máximo a cada 6 min durante os jogos
@@ -150,6 +150,7 @@ def main():
     ultima_noticia = time.time()
     ultima_provavel = 0.0
     ultima_cbf = 0.0
+    ultimo_cartola = 0.0
     ultimo_ao_vivo = None
     volta = 0
     while True:
@@ -165,6 +166,9 @@ def main():
         if volta == 0 or time.time() - ultima_provavel > 1800:
             rodar("provaveis_ge.py")    # prováveis escalações publicadas pelo ge (a cada 30 min)
             ultima_provavel = time.time()
+        if volta == 0 or time.time() - ultimo_cartola > (600 if jogo_rolando() else 3 * 3600):
+            rodar("cartola.py")         # assistências oficiais (Cartola/Globo)
+            ultimo_cartola = time.time()
         rodar("update.py")              # placar, tabela e previsões
         if (volta == 0 and noticias_velhas()) or time.time() - ultima_noticia > 3600:
             rodar("noticias.py")        # notícias: no máximo 1 vez por hora

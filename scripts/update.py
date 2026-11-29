@@ -456,6 +456,36 @@ def montar_jogadores(saida_jogos):
             r["xa"] = round(r["xa"] * fator, 2)
         for m in r.get("mapa") or []:
             m[3] = round(m[3] * fator, 3)
+    # assistências oficiais do Cartola (Globo), as mesmas dos apps da TV; a narração erra algumas
+    try:
+        cart = json.loads((ROOT / "data" / "cartola.json").read_text(encoding="utf-8")).get("atletas", {})
+        por_clube = {}
+        for a in cart.values():
+            if a.get("clube"):
+                por_clube.setdefault(a["clube"], []).append(a)
+
+        def chaves(n):
+            n = _sem_acento(n or "").lower().replace(".", " ").replace("-", " ")
+            ps = [p for p in n.split() if len(p) > 1]
+            return n.strip(), (ps[-1] if ps else ""), (ps[0] if ps else "")
+
+        usados = set()
+        for r in sorted(jog.values(), key=lambda x: -(x.get("minutos") or 0)):
+            cands = por_clube.get(r.get("clube")) or []
+            nk, ult, pri = chaves(r.get("nome"))
+            achou = [a for a in cands if id(a) not in usados and nk in (chaves(a.get("apelido"))[0], chaves(a.get("nome"))[0])]
+            if not achou:
+                achou = [a for a in cands if id(a) not in usados and (ult and ult in chaves(a.get("nome"))[0].split() and pri in chaves(a.get("nome"))[0].split())]
+            if not achou and ult:
+                achou = [a for a in cands if id(a) not in usados and chaves(a.get("apelido"))[1] == ult]
+            if len(achou) == 1:
+                usados.add(id(achou[0]))
+                r["assist"] = int(achou[0].get("A") or 0)
+                r["assist_fonte"] = "cartola"
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        print(f"Assistências do Cartola: {e.__class__.__name__}: {e}")
     saida = []
     for r in jog.values():
         if r.get("nota_jogos"):
