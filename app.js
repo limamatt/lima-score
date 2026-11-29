@@ -664,6 +664,10 @@
           el('a', { class: 'sim-btn', href: '#simulador' }, 'E se…?', el('span', { 'aria-hidden': 'true', text: '→' })))));
     }
 
+    // a luta pra não cair: o que cada um precisa, em uma tabela
+    const naoCair = secaoNaoCair();
+    if (naoCair) app.append(naoCair);
+
     // cenários: quem ainda briga pelo G4 e contra o Z4
     if (D.cenarios && D.cenarios.length) app.append(secaoCenarios());
 
@@ -671,6 +675,45 @@
   }
 
   // ---------- cenários (G4 e Z4)
+  // o que precisa, em vitórias e empates (a menor combinação de pontos; empates só se couberem)
+  function precisaTexto(f, n) {
+    if (f <= 0) return 'Nada';
+    const ops = [];
+    for (let w = 0; w <= n; w++) { const d = Math.max(0, f - 3 * w); if (w + d <= n) ops.push([w, d, 3 * w + d]); }
+    if (!ops.length) return null;
+    const min = Math.min(...ops.map((o) => o[2]));
+    const fmt = ([w, d]) => (w === n && d === 0 && n > 1 ? `Vencer os ${n} jogos`
+      : [w ? `${w} vitória${w > 1 ? 's' : ''}` : '', d ? `${d} empate${d > 1 ? 's' : ''}` : ''].filter(Boolean).join(' e '));
+    return ops.filter((o) => o[2] <= min + 1).sort((a, b) => b[0] - a[0]).map(fmt).join(' ou ');
+  }
+  function secaoNaoCair() {
+    const cs = (D.cenarios || []).filter((c) => c.zona === 'z4' && c.matematica);
+    if (!cs.length) return null;
+    cs.sort((a, b) => a.chance - b.chance);
+    const linhas = el('div', { class: 'nc-lista' });
+    cs.forEach((c) => {
+      const t = T[c.time], mt = c.matematica;
+      const jogos = D.jogos.filter((j) => !encerrado(j) && (j.casa === c.time || j.fora === c.time)).sort((a, b) => a.data.localeCompare(b.data));
+      const n = jogos.length, sozinho = mt.possivel && mt.faltam <= 3 * n;
+      const txt = sozinho ? precisaTexto(mt.faltam, n) : `Vencer ${n > 1 ? `os ${n} jogos` : 'o jogo'}`;
+      const sub = sozinho ? 'sem depender de ninguém' : 'e torcer por outros resultados';
+      const risco = c.chance;
+      linhas.append(el('div', { class: 'nc-l' + (risco >= 50 ? ' alto' : '') },
+        el('a', { class: 'nc-clube', href: '#clube-' + c.time }, escudo(c.time, 'md'),
+          el('span', null, el('b', { text: t ? t.nome : '' }), el('span', { class: 'nc-pp' }, el('em', { text: `${c.pos}º` }), ` ${c.pts} pts`))),
+        el('div', { class: 'nc-risco num', text: pct(risco) }),
+        el('div', { class: 'nc-precisa' }, el('b', { text: txt }), el('small', { text: sub })),
+        el('div', { class: 'nc-jogos' }, jogos.map((j) => {
+          const casa = j.casa === c.time, adv = casa ? j.fora : j.casa;
+          return el('div', { class: 'nc-j' }, escudo(adv), el('span', { text: T[adv] ? T[adv].nome : '' }), el('i', { class: casa ? 'casa' : 'fora', text: casa ? 'Casa' : 'Fora' }));
+        }))));
+    });
+    return el('section', null, secHead('A luta pra não cair', 'O que fazer para não ser rebaixado?', null),
+      el('div', { class: 'card nc' },
+        el('div', { class: 'nc-cab' }, el('span', { text: 'Clube · pontos' }), el('span', { text: 'Risco' }), el('span', { text: 'O que precisa' }), el('span', { text: 'Jogos restantes' })),
+        linhas),
+      el('p', { class: 'small', style: 'margin:.5rem 0 0;color:var(--muted)', text: '“Sem depender de ninguém” vale mesmo que todos os rivais vençam todos os jogos. Risco = chance de terminar no Z4.' }));
+  }
   function secaoCenarios() {
     const C = D.cenarios;
     const tem = { g4: C.some((c) => c.zona === 'g4'), pre: C.some((c) => c.zona === 'pre'), z4: C.some((c) => c.zona === 'z4') };
