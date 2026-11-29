@@ -1,7 +1,60 @@
 {
  "jogos": {
   "555100": {
+   "casa": {
+    "titulares": [
+     [
+      "Everson"
+     ],
+     [
+      "Natanael",
+      "Ruan Tressoldi",
+      "Vitão",
+      "Renan Lodi"
+     ],
+     [
+      "Castaño",
+      "Cissé",
+      "Fred: Bernard",
+      "Cassierra",
+      "Cuello"
+     ]
+    ],
+    "url": "https://ge.globo.com/mg/futebol/brasileirao-serie-a/noticia/2026/11/29/atletico-mg-x-vasco-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Maycon",
+     "Reinier",
+     "Alan Minda",
+     "Borbas"
+    ],
+    "pendurados": [
+     "Alexsander",
+     "Igor Gomes",
+     "Ruan",
+     "Cissé",
+     "Pascini",
+     "Castaño",
+     "Lyanco",
+     "Natanael"
+    ]
+   },
    "fora": {
+    "desfalques": [
+     "Colidio",
+     "Saldivia",
+     "Tchê Tchê",
+     "Robert Renan",
+     "Paulo Henrique",
+     "David"
+    ],
+    "pendurados": [
+     "Barros",
+     "Colidio",
+     "Gabriel",
+     "Marino",
+     "Robert Renan",
+     "Thiago Mendes"
+    ],
     "titulares": [
      [
       "Léo Jardim"
@@ -24,32 +77,11 @@
      ]
     ],
     "url": "https://ge.globo.com/futebol/times/vasco/noticia/2026/11/27/escalacao-do-vasco-pedro-emanuel-tera-desfalques-na-defesa-contra-o-atletico-mg.ghtml"
-   },
-   "casa": {
-    "titulares": [
-     [
-      "Everson"
-     ],
-     [
-      "Natanael",
-      "Ruan Tressoldi",
-      "Vitão",
-      "Renan Lodi"
-     ],
-     [
-      "Castaño",
-      "Cissé",
-      "Fred: Bernard",
-      "Cassierra",
-      "Cuello"
-     ]
-    ],
-    "url": "https://ge.globo.com/futebol/times/atletico-mg/noticia/2026/11/28/escalacao-do-atletico-mg-dominguez-tem-retornos-contra-o-vasco-protesto-marca-ultimo-treino.ghtml"
    }
   }
  },
  "diag": {
-  "hora": "2026-11-29T02:13:36+00:00",
+  "hora": "2026-11-29T05:39:29+00:00",
   "materias": [
    [
     "Escalação do Flamengo: Pulgar e Léo Pereira voltam, e Ayrton Lucas ter ganhar ch",
@@ -58,6 +90,13 @@
    [
     "Escalação do Corinthians: Seedorf faz mistério, mas terá força máxima para enfre",
     {}
+   ],
+   [
+    "Atlético-MG x Vasco: onde assistir ao vivo, horário e escalações",
+    {
+     "1766": 3,
+     "1780": 0
+    }
    ],
    [
     "Escalação do Vasco: Pedro Emanuel terá desfalques na defesa contra o Atlético-MG",
