@@ -186,51 +186,11 @@
      "Lyanco",
      "Natanael"
     ]
-   },
-   "fora": {
-    "desfalques": [
-     "Colidio",
-     "Saldivia",
-     "Tchê Tchê",
-     "Robert Renan",
-     "Paulo Henrique",
-     "David"
-    ],
-    "pendurados": [
-     "Barros",
-     "Colidio",
-     "Gabriel",
-     "Marino",
-     "Robert Renan",
-     "Thiago Mendes"
-    ],
-    "titulares": [
-     [
-      "Léo Jardim"
-     ],
-     [
-      "Puma Rodríguez",
-      "Gabriel Pereira",
-      "Lucas Freitas",
-      "Cuiabano"
-     ],
-     [
-      "Sosa",
-      "Thiago Mendes",
-      "Lescano"
-     ],
-     [
-      "Andrés Gómez",
-      "Colidio",
-      "Bruno Duarte"
-     ]
-    ],
-    "url": "https://ge.globo.com/futebol/times/vasco/noticia/2026/11/27/escalacao-do-vasco-pedro-emanuel-tera-desfalques-na-defesa-contra-o-atletico-mg.ghtml"
    }
   }
  },
  "diag": {
-  "hora": "2026-11-29T08:50:22+00:00",
+  "hora": "2026-11-29T14:46:45+00:00",
   "materias": [
    [
     "Coritiba x Flamengo: onde assistir ao vivo, horário e escalações",
@@ -238,10 +198,6 @@
      "4241": 4,
      "1783": 4
     }
-   ],
-   [
-    "Escalação do Flamengo: Pulgar e Léo Pereira voltam, e Ayrton Lucas ter ganhar ch",
-    {}
    ],
    [
     "Corinthians x Grêmio: onde assistir ao vivo, horário e escalações",
@@ -262,12 +218,6 @@
     }
    ],
    [
-    "Escalação do Vasco: Pedro Emanuel terá desfalques na defesa contra o Atlético-MG",
-    {
-     "1780": 4
-    }
-   ],
-   [
     "Escalação do Atlético-MG tem retornos contra o Vasco; protesto marca último trei",
     {
      "1766": 3
@@ -275,15 +225,6 @@
    ]
   ],
   "amostra": [
-   [
-    "Escalação do Flamengo: Pulgar e Léo Pereira voltam, e Ayrton Lucas ter ganhar ch",
-    [
-     "+ Varela, do Flamengo, tatua título brasileiro depois do empate com o Palmeiras; veja",
-     "Ao menos duas mudanças são por necessidade: Alex Sandro tomou o terceiro amarelo e está suspenso. Plata, que foi titular no jogo do título contra o Palmeiras, s",
-     "Na manhã deste sábado, o técnico ainda terá um último treino para comandar no Ninho do Urubu e encerrar a preparação para a partida. A delegação rubro-negra emb",
-     "Rossi, Royal, Léo Ortiz (Vitão), Léo Pereira e Ayrton Lucas; Pulgar, Jorginho (De la Cruz ou Saúl) e Arrascaeta (Paquetá); Carrascal (Luiz Araújo), Samuel Lino "
-    ]
-   ],
    [
     "Escalação do Corinthians: Seedorf faz mistério, mas terá força máxima para enfre",
     [
