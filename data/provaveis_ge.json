@@ -1,79 +1,5 @@
 {
  "jogos": {
-  "555104": {
-   "casa": {
-    "titulares": [
-     [
-      "Pedro Morisco"
-     ],
-     [
-      "Tinga",
-      "Jacy",
-      "Tiago Cóser",
-      "Bruno Melo"
-     ],
-     [
-      "Thiago Santos",
-      "Nicolás Fonseca",
-      "Sebastián Gómez",
-      "Josué"
-     ],
-     [
-      "Pedro Rocha",
-      "Breno Lopes"
-     ]
-    ],
-    "url": "https://ge.globo.com/pr/futebol/brasileirao-serie-a/noticia/2026/11/29/coritiba-x-flamengo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Lucas Ronier",
-     "Rodrigo Moledo"
-    ],
-    "pendurados": [
-     "Bruno Melo",
-     "Josué",
-     "Lavega",
-     "Pedro Rocha",
-     "Sebas Gómez",
-     "Tiago Cóser",
-     "Paulo Roberto",
-     "Vitor Tissi"
-    ]
-   },
-   "fora": {
-    "titulares": [
-     [
-      "Andrew"
-     ],
-     [
-      "Emerson Royal",
-      "Léo Ortiz",
-      "Vitão",
-      "Ayrton Lucas"
-     ],
-     [
-      "Erick Pulgar",
-      "Paquetá",
-      "Carrascal"
-     ],
-     [
-      "Luiz Araújo",
-      "Pedro",
-      "Samuel Lino"
-     ]
-    ],
-    "url": "https://ge.globo.com/pr/futebol/brasileirao-serie-a/noticia/2026/11/29/coritiba-x-flamengo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "pendurados": [
-     "Bruno Henrique",
-     "Samuel Lino",
-     "Luiz Araújo",
-     "Vitão",
-     "Arrascaeta",
-     "Pedro.Desfalques: Alex Sandro",
-     "Léo Pereira",
-     "Plata"
-    ]
-   }
-  },
   "555103": {
    "casa": {
     "titulares": [
@@ -190,15 +116,8 @@
   }
  },
  "diag": {
-  "hora": "2026-11-29T14:46:45+00:00",
+  "hora": "2026-11-29T21:20:53+00:00",
   "materias": [
-   [
-    "Coritiba x Flamengo: onde assistir ao vivo, horário e escalações",
-    {
-     "4241": 4,
-     "1783": 4
-    }
-   ],
    [
     "Corinthians x Grêmio: onde assistir ao vivo, horário e escalações",
     {
