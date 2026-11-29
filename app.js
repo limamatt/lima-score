@@ -884,9 +884,7 @@
     if (estado.tabela === 'classificacao') {
       head = ['#', 'Clube', 'Pts', 'J', 'V', 'E', 'D', 'GP', 'GC', 'SG', 'Últimos 5'];
       const viva = tabelaViva();
-      const temVivo = viva.some((t) => t.vivo);
       const zc = zonasDaLista(viva.map((t) => t.id));
-      if (temVivo) app.append(el('p', { class: 'tab-vivo' }, el('span', { class: 'live-dot' }), 'Tabela em tempo real: já conta o placar dos jogos em andamento.'));
       viva.forEach((t) => tb.append(el('tr', { class: 'z-' + zc[t.id] + (t.vivo ? ' tr-vivo' : '') },
         el('td', { class: 'pos' }, String(t.pos), t.mov ? el('span', { class: 'mov ' + (t.mov > 0 ? 'sobe' : 'desce'), text: t.mov > 0 ? '▲' : '▼' }) : ''),
         el('td', { class: 'sticky-col2' }, timeLinkSigla(t.id)),
