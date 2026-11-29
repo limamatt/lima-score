@@ -830,6 +830,38 @@
     return card;
   }
 
+  // tabela em tempo real: refeita no navegador a partir de todos os jogos encerrados + os que estão
+  // rolando agora (com o placar do momento), a cada atualização do placar ao vivo
+  function tabelaViva() {
+    const st = {};
+    D.times.forEach((t) => { st[t.id] = { ...t, pts: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, sg: 0, vivo: null }; });
+    D.jogos.forEach((j) => {
+      const vivo = aoVivo(j);
+      if (!(encerrado(j) || vivo) || j.gols_casa == null || j.gols_fora == null) return;
+      [[j.casa, j.gols_casa, j.gols_fora], [j.fora, j.gols_fora, j.gols_casa]].forEach(([id, gp, gc]) => {
+        const x = st[id]; if (!x) return;
+        x.j++; x.gp += gp; x.gc += gc; x.sg = x.gp - x.gc;
+        if (gp > gc) { x.v++; x.pts += 3; } else if (gp === gc) { x.e++; x.pts += 1; } else x.d++;
+        if (vivo) x.vivo = gp > gc ? 'v' : gp === gc ? 'e' : 'd';
+      });
+    });
+    const lista = Object.values(st).sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp || a.nome.localeCompare(b.nome));
+    // posição antes dos jogos em andamento (para mostrar quem sobe e quem desce agora)
+    const antes = Object.values(st).map((x) => {
+      const y = { id: x.id, nome: x.nome, pts: x.pts, v: x.v, sg: x.sg, gp: x.gp };
+      D.jogos.filter(aoVivo).forEach((j) => {
+        if (j.gols_casa == null) return;
+        const gp = j.casa === x.id ? j.gols_casa : j.fora === x.id ? j.gols_fora : null;
+        if (gp == null) return;
+        const gc = j.casa === x.id ? j.gols_fora : j.gols_casa;
+        y.pts -= gp > gc ? 3 : gp === gc ? 1 : 0; y.v -= gp > gc ? 1 : 0; y.sg -= gp - gc; y.gp -= gp;
+      });
+      return y;
+    }).sort((a, b) => b.pts - a.pts || b.v - a.v || b.sg - a.sg || b.gp - a.gp || a.nome.localeCompare(b.nome));
+    const posAntes = Object.fromEntries(antes.map((y, i) => [y.id, i + 1]));
+    lista.forEach((x, i) => { x.pos = i + 1; x.mov = posAntes[x.id] - x.pos; });
+    return lista;
+  }
   function telaTabela(app) {
     app.append(secHead('Classificação', 'Tabela do Brasileirão', null, 'h1'));
     const seg = el('div', { class: 'seg seg-scroll', role: 'group', 'aria-label': 'Visão da tabela' });
@@ -851,9 +883,12 @@
     let head;
     if (estado.tabela === 'classificacao') {
       head = ['#', 'Clube', 'Pts', 'J', 'V', 'E', 'D', 'GP', 'GC', 'SG', 'Últimos 5'];
-      const zc = zonasDaLista(D.times.slice().sort((a, b) => a.pos - b.pos).map((t) => t.id));
-      D.times.forEach((t) => tb.append(el('tr', { class: 'z-' + zc[t.id] },
-        el('td', { class: 'pos', text: t.pos }),
+      const viva = tabelaViva();
+      const temVivo = viva.some((t) => t.vivo);
+      const zc = zonasDaLista(viva.map((t) => t.id));
+      if (temVivo) app.append(el('p', { class: 'tab-vivo' }, el('span', { class: 'live-dot' }), 'Tabela em tempo real: já conta o placar dos jogos em andamento.'));
+      viva.forEach((t) => tb.append(el('tr', { class: 'z-' + zc[t.id] + (t.vivo ? ' tr-vivo' : '') },
+        el('td', { class: 'pos' }, String(t.pos), t.mov ? el('span', { class: 'mov ' + (t.mov > 0 ? 'sobe' : 'desce'), text: t.mov > 0 ? '▲' : '▼' }) : ''),
         el('td', { class: 'sticky-col2' }, timeLinkSigla(t.id)),
         el('td', { class: 'pts', text: t.pts }), el('td', { text: t.j }), el('td', { text: t.v }), el('td', { text: t.e }), el('td', { text: t.d }),
         el('td', { text: t.gp }), el('td', { text: t.gc }), el('td', { text: sgTxt(t.sg) }),
