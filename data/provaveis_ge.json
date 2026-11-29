@@ -1,82 +1,5 @@
 {
  "jogos": {
-  "555101": {
-   "casa": {
-    "titulares": [
-     [
-      "Gabriel Batista"
-     ],
-     [
-      "Vitinho",
-      "Kaio Pantaleão",
-      "Arthur Chaves",
-      "Alex Telles"
-     ],
-     [
-      "Huguinho",
-      "Danilo",
-      "Medina"
-     ],
-     [
-      "Montoro",
-      "Matheus Martins",
-      "Tiquinho Soares"
-     ]
-    ],
-    "url": "https://ge.globo.com/rj/futebol/brasileirao-serie-a/noticia/2026/11/28/botafogo-x-bahia-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Jordan Barrera",
-     "Ferraresi",
-     "Marçal"
-    ],
-    "pendurados": [
-     "Danilo",
-     "Edenílson",
-     "Júnior Santos",
-     "Lucas Monzón",
-     "Matheus Martins",
-     "Medina",
-     "Marçal",
-     "Villlalba"
-    ]
-   },
-   "fora": {
-    "titulares": [
-     [
-      "Ronaldo"
-     ],
-     [
-      "Marcos Victor",
-      "David Duarte",
-      "Kanu",
-      "Luciano Juba"
-     ],
-     [
-      "Caio Alexandre",
-      "Erick",
-      "Rodrigo Nestor"
-     ],
-     [
-      "Kike Olivera",
-      "Erick Pulga",
-      "Alejo Veliz"
-     ]
-    ],
-    "url": "https://ge.globo.com/rj/futebol/brasileirao-serie-a/noticia/2026/11/28/botafogo-x-bahia-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Acevedo",
-     "Léo Vieira"
-    ],
-    "pendurados": [
-     "Ronaldo",
-     "David Duarte",
-     "Rodrigo Nestor",
-     "Caio Alexandre",
-     "Erick Pulga",
-     "Sanabria"
-    ]
-   }
-  },
   "555100": {
    "fora": {
     "titulares": [
@@ -126,23 +49,14 @@
   }
  },
  "diag": {
-  "hora": "2026-11-28T18:04:13+00:00",
+  "hora": "2026-11-29T02:13:36+00:00",
   "materias": [
    [
-    "Botafogo x Bahia: onde assistir ao vivo, horário e escalações",
-    {
-     "1770": 4,
-     "1777": 4
-    }
-   ],
-   [
-    "Escalação do Botafogo: Tite ensaia zaga com Kaio e Arthur, e meio-campo deve ter",
-    {
-     "1770": 4
-    }
-   ],
-   [
     "Escalação do Flamengo: Pulgar e Léo Pereira voltam, e Ayrton Lucas ter ganhar ch",
+    {}
+   ],
+   [
+    "Escalação do Corinthians: Seedorf faz mistério, mas terá força máxima para enfre",
     {}
    ],
    [
@@ -166,6 +80,15 @@
      "Ao menos duas mudanças são por necessidade: Alex Sandro tomou o terceiro amarelo e está suspenso. Plata, que foi titular no jogo do título contra o Palmeiras, s",
      "Na manhã deste sábado, o técnico ainda terá um último treino para comandar no Ninho do Urubu e encerrar a preparação para a partida. A delegação rubro-negra emb",
      "Rossi, Royal, Léo Ortiz (Vitão), Léo Pereira e Ayrton Lucas; Pulgar, Jorginho (De la Cruz ou Saúl) e Arrascaeta (Paquetá); Carrascal (Luiz Araújo), Samuel Lino "
+    ]
+   ],
+   [
+    "Escalação do Corinthians: Seedorf faz mistério, mas terá força máxima para enfre",
+    [
+     "São três as dúvidas na escalação titular: André Ramalho ou João Pedro Tchoca na zaga, André ou Raniele no meio de campo e Yuri Alberto ou Memphis Depay como ref",
+     "O centroavante Yuri Alberto, desfalque nos dois últimos jogos devido a uma suspensão no STJD, está de volta. Além dele, o volante André Carrillo está de volta a",
+     "A provável escalação para esta partida tem Hugo Souza; Matheuzinho, André Ramalho (João Pedro Tchoca), Gustavo Henrique e Fabrizio Angileri; Breno Bidon, André ",
+     "O Corinthians tem 41 pontos ganhos e ocupa a 15ª colocação. O clube tem a mesma pontuação de Grêmio e Mirassol e apenas está fora da zona do rebaixamento devido"
     ]
    ]
   ]
