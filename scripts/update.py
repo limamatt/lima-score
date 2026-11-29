@@ -478,6 +478,23 @@ def montar_jogadores(saida_jogos):
                 achou = [a for a in cands if id(a) not in usados and (ult and ult in chaves(a.get("nome"))[0].split() and pri in chaves(a.get("nome"))[0].split())]
             if not achou and ult:
                 achou = [a for a in cands if id(a) not in usados and chaves(a.get("apelido"))[1] == ult]
+            if len(achou) != 1:
+                # grafias diferentes (Alerrando/Alerrandro, Mateuzinho/Matheuzinho, Rafael Borré/Borré):
+                # o nome do Cartola mais parecido, se for bem parecido e sem empate
+                import difflib
+                toks = set(nk.split())
+                notas = []
+                for a in cands:
+                    if id(a) in usados:
+                        continue
+                    ak, an = chaves(a.get("apelido"))[0], chaves(a.get("nome"))[0]
+                    sc = max(difflib.SequenceMatcher(None, nk, ak).ratio(), difflib.SequenceMatcher(None, nk, an).ratio())
+                    if ak and (set(ak.split()) <= toks or toks <= set(an.split())):
+                        sc = max(sc, 0.9)
+                    notas.append((sc, a))
+                notas.sort(key=lambda x: -x[0])
+                if notas and notas[0][0] >= 0.82 and (len(notas) == 1 or notas[1][0] < notas[0][0] - 0.08):
+                    achou = [notas[0][1]]
             if len(achou) == 1:
                 usados.add(id(achou[0]))
                 r["assist"] = int(achou[0].get("A") or 0)
