@@ -765,7 +765,8 @@
       l.cel.forEach((x) => grade.append(el('div', { class: 'qc-c ' + (COR[x] || 'q'), text: x })));
       grade.append(el('div', { class: 'qc-r ' + z },
         l.certos.length ? el('span', { class: 'qc-t' }, l.certos.map((i) => escudo(i))) : '',
-        l.grupo.length ? [el('span', { class: 'qc-sd' }, el('b', { text: `${l.certos.length ? '+ ' : ''}${l.n} no saldo entre` })),
+        l.grupo.length ? [el('span', { class: 'qc-sd' }, el('b', { text: `${l.certos.length ? '+ ' : ''}${l.n} destes ${z === 'z4' ? (l.n > 1 ? 'caem' : 'cai') : (l.n > 1 ? 'vão' : 'vai')}` }),
+          el('small', { text: 'no saldo de gols' })),
           el('span', { class: 'qc-t qc-t2' }, l.grupo.map((i) => escudo(i)))] : ''));
     });
     let topo = '';
@@ -773,7 +774,11 @@
     if (z === 'lib' && Q.garantidos && Q.garantidos.length) topo = `${lista(Q.garantidos)} já ${Q.garantidos.length > 1 ? 'estão garantidos' : 'está garantido'}.`;
     if (z === 'pre' && Q.briga_lib && Q.briga_lib.length) topo = `A outra vaga da Pré fica com quem não for pra Liberta entre ${lista(Q.briga_lib)}.`;
     return el('div', null, topo ? el('p', { class: 'qc-topo', text: topo }) : '', grade,
-      el('p', { class: 'qc-nota', text: q.todos ? 'Todos os cenários possíveis.' : 'Os cenários mais prováveis, do mais para o menos provável.' }));
+      el('p', { class: 'qc-nota', text: q.todos ? 'Todos os cenários possíveis.' : 'Os cenários mais prováveis, do mais para o menos provável.' }),
+      q.linhas.some((l) => l.grupo.length) ? el('p', { class: 'qc-aviso' }, el('b', { text: 'Atenção: ' }),
+        `quando aparece "destes", os times terminam empatados em pontos e em vitórias, e o saldo de gols decide quem ${z === 'z4' ? 'cai' : 'fica com a vaga'}. ` +
+        'O quadro considera só vitória, empate ou derrota, não o placar, então não dá para saber antes quem leva a melhor. ' +
+        'Os cenários são uma simulação a partir das chances de cada jogo, não uma garantia.') : '');
   }
   function quadroZ4(q) {
     const lit = (x) => {
