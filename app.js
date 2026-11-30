@@ -753,7 +753,7 @@
   const nomeT = (id) => (T[id] ? T[id].nome : '?');
   const siglaT = (id) => (T[id] ? T[id].sigla : '?');
   function quadroCen(z, q, Q) {
-    const COR = { 'Vence': 'v', 'Não perde': 'vn', 'Empata': 'e', 'Não vence': 'en', 'Perde': 'd', 'Não empata': 'x', 'Qualquer': 'q', 'Não cai': 'v', 'Cai': 'd' };
+    const COR = { 'Vence': 'v', 'Não perde': 'vn', 'Vence ou empata': 'vn', 'Empata': 'e', 'Não vence': 'en', 'Perde': 'd', 'Não empata': 'x', 'Qualquer': 'q', 'Não cai': 'v', 'Cai': 'd' };
     const TIT = { z4: 'Quem cai?', lib: 'Quem vai pra Liberta?', pre: 'Quem vai pra Pré?' };
     const lista = (ids) => { const n = ids.map(nomeT); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
     const grade = el('div', { class: 'qc', style: `grid-template-columns:repeat(${q.cols.length},minmax(0,1fr)) 34%` });
@@ -762,7 +762,7 @@
       : el('div', { class: 'qc-th' }, escudo(c.time), el('span', { class: 'qc-vs' }, 'x', escudo(c.adv)))));
     grade.append(el('div', { class: 'qc-hd ' + z, text: TIT[z] }));
     q.linhas.forEach((l) => {
-      l.cel.forEach((x) => grade.append(el('div', { class: 'qc-c ' + (COR[x] || 'q'), text: x })));
+      l.cel.forEach((x) => grade.append(el('div', { class: 'qc-c ' + (COR[x] || 'q'), text: x === 'Não perde' ? 'Vence ou empata' : x })));
       grade.append(el('div', { class: 'qc-r ' + z },
         l.certos.length ? el('span', { class: 'qc-t' }, l.certos.map((i) => escudo(i))) : '',
         l.grupo.length ? [el('span', { class: 'qc-sd' }, el('b', { text: `${l.certos.length ? '+ ' : ''}${l.n} destes ${z === 'z4' ? (l.n > 1 ? 'caem' : 'cai') : (l.n > 1 ? 'vão' : 'vai')}` }),
@@ -817,7 +817,7 @@
       caidos.length ? `${caidos.length > 1 ? caidos.slice(0, -1).join(', ') + ' e ' + caidos[caidos.length - 1] + ' já caíram' : caidos[0] + ' já caiu'}. ` : '',
       el('b', { text: `Falta${q.vagas > 1 ? 'm' : ''} ${q.vagas} vaga${q.vagas > 1 ? 's' : ''} no Z4` }), ` para ${q.linhas.length} clubes.`);
     return el('div', null, resumo, grade,
-      el('p', { class: 'qz-nota' }, el('b', { text: 'não perde' }), ' = vence ou empata. ', el('b', { text: 'saldo' }),
+      el('p', { class: 'qz-nota' },  el('b', { text: 'saldo' }),
         ' = empata em pontos e vitórias com outro clube e decide no saldo de gols. Conta exata com todas as combinações, inclusive confronto direto.'));
   }
   function frasesTorcida(x) {

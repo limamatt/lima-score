@@ -127,8 +127,8 @@ def quadro_z4(saida_times, restantes, limite=10):
         h, a = pares[m]
         if sub == {0}: return dict(t=h, o="vence")
         if sub == {2}: return dict(t=a, o="vence")
-        if sub == {0, 1}: return dict(t=h, o="não perde")
-        if sub == {1, 2}: return dict(t=a, o="não perde")
+        if sub == {0, 1}: return dict(t=h, o="vence ou empata")
+        if sub == {1, 2}: return dict(t=a, o="vence ou empata")
         if sub == {1}: return dict(t=h, t2=a, o="empate")
         return dict(t=h, t2=a, o="sem empate")
 
@@ -367,7 +367,7 @@ def quadros_cenarios(saida_times, restantes, vagas, prev, limite=11, max_linhas=
             for t, adv, casa in ((h, a, True), (a, h, False)):
                 if t in F:
                     cols.append(dict(time=t, adv=adv, casa=casa, k=k))
-        ROT = {"V": "Vence", "E": "Empata", "D": "Perde", "VE": "Não perde", "ED": "Não vence", "VD": "Não empata", "VED": "Qualquer"}
+        ROT = {"V": "Vence", "E": "Empata", "D": "Perde", "VE": "Vence ou empata", "ED": "Não vence", "VD": "Não empata", "VED": "Qualquer"}
         linhas = []
         for cb, (certos, grupo, nv_) in escolha:
             cel = []
