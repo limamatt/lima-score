@@ -1,44 +1,5 @@
 {
  "jogos": {
-  "555100": {
-   "casa": {
-    "titulares": [
-     [
-      "Everson"
-     ],
-     [
-      "Natanael",
-      "Ruan Tressoldi",
-      "Vitão",
-      "Renan Lodi"
-     ],
-     [
-      "Castaño",
-      "Cissé",
-      "Fred: Bernard",
-      "Cassierra",
-      "Cuello"
-     ]
-    ],
-    "url": "https://ge.globo.com/mg/futebol/brasileirao-serie-a/noticia/2026/11/29/atletico-mg-x-vasco-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Maycon",
-     "Reinier",
-     "Alan Minda",
-     "Borbas"
-    ],
-    "pendurados": [
-     "Alexsander",
-     "Igor Gomes",
-     "Ruan",
-     "Cissé",
-     "Pascini",
-     "Castaño",
-     "Lyanco",
-     "Natanael"
-    ]
-   }
-  },
   "555111": {
    "fora": {
     "titulares": [
@@ -162,20 +123,8 @@
   }
  },
  "diag": {
-  "hora": "2026-11-30T01:01:22+00:00",
+  "hora": "2026-11-30T01:38:44+00:00",
   "materias": [
-   [
-    "Atlético-MG x Vasco: onde assistir ao vivo, horário e escalações",
-    {
-     "1780": 0
-    }
-   ],
-   [
-    "Escalação do Atlético-MG tem retornos contra o Vasco; protesto marca último trei",
-    {
-     "1766": 3
-    }
-   ],
    [
     "Atlético-MG x Vasco: onde assistir ao vivo, horário e escalações",
     {
