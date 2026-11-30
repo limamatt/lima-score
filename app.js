@@ -732,7 +732,11 @@
     [['g4', 'Liberta'], ['pre', 'Pré-Liberta'], ['z4', 'Z4']].forEach(([k, txt]) => {
       if (tem[k]) seg.append(el('button', { type: 'button', 'aria-pressed': String(z === k), text: txt, onclick: () => { estado.cen = k; render(); } }));
     });
-    // Z4: quadro único (vencer / empatar / perder) com o que cada um precisa
+    // quadro "quem cai / quem vai": os cenários mais prováveis de resultado e o desfecho de cada um
+    const qz = D.quadros && D.quadros[{ g4: 'lib', pre: 'pre', z4: 'z4' }[z]];
+    if (qz && qz.linhas && qz.linhas.length) {
+      return el('section', null, secHead('Cenários', 'O que cada um precisa', null), seg, quadroCen({ g4: 'lib', pre: 'pre', z4: 'z4' }[z], qz, D.quadros));
+    }
     if (z === 'z4' && D.quadro_z4 && D.quadro_z4.linhas && D.quadro_z4.linhas.length) {
       return el('section', null, secHead('Cenários', 'O que cada um precisa', null), seg, quadroZ4(D.quadro_z4));
     }
@@ -743,6 +747,29 @@
   }
   const nomeT = (id) => (T[id] ? T[id].nome : '?');
   const siglaT = (id) => (T[id] ? T[id].sigla : '?');
+  function quadroCen(z, q, Q) {
+    const COR = { 'Vence': 'v', 'Não perde': 'vn', 'Empata': 'e', 'Não vence': 'en', 'Perde': 'd', 'Não empata': 'x', 'Qualquer': 'q', 'Não cai': 'v', 'Cai': 'd' };
+    const TIT = { z4: 'Quem cai?', lib: 'Quem vai pra Liberta?', pre: 'Quem vai pra Pré?' };
+    const lista = (ids) => { const n = ids.map(nomeT); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
+    const grade = el('div', { class: 'qc', style: `grid-template-columns:repeat(${q.cols.length},minmax(0,1fr)) 34%` });
+    q.cols.forEach((c) => grade.append(c.copa
+      ? el('div', { class: 'qc-th' }, escudo(c.copa), el('span', { class: 'qc-vs', text: 'cai?' }))
+      : el('div', { class: 'qc-th' }, escudo(c.time), el('span', { class: 'qc-vs' }, 'x', escudo(c.adv)))));
+    grade.append(el('div', { class: 'qc-hd ' + z, text: TIT[z] }));
+    q.linhas.forEach((l) => {
+      l.cel.forEach((x) => grade.append(el('div', { class: 'qc-c ' + (COR[x] || 'q'), text: x })));
+      grade.append(el('div', { class: 'qc-r ' + z },
+        l.certos.length ? el('span', { class: 'qc-t' }, l.certos.map((i) => escudo(i))) : '',
+        l.grupo.length ? [el('span', { class: 'qc-sd' }, el('b', { text: `${l.certos.length ? '+ ' : ''}${l.n} no saldo entre` })),
+          el('span', { class: 'qc-t qc-t2' }, l.grupo.map((i) => escudo(i)))] : ''));
+    });
+    let topo = '';
+    if (z === 'z4' && Q.caidos && Q.caidos.length) topo = `${lista(Q.caidos)} já ${Q.caidos.length > 1 ? 'caíram' : 'caiu'}.`;
+    if (z === 'lib' && Q.garantidos && Q.garantidos.length) topo = `${lista(Q.garantidos)} já ${Q.garantidos.length > 1 ? 'estão garantidos' : 'está garantido'}.`;
+    if (z === 'pre' && Q.briga_lib && Q.briga_lib.length) topo = `A outra vaga da Pré fica com quem não for pra Liberta entre ${lista(Q.briga_lib)}.`;
+    return el('div', null, topo ? el('p', { class: 'qc-topo', text: topo }) : '', grade,
+      el('p', { class: 'qc-nota', text: q.todos ? 'Todos os cenários possíveis.' : 'Os cenários mais prováveis, do mais para o menos provável.' }));
+  }
   function quadroZ4(q) {
     const lit = (x) => {
       if (x.o === 'empate') return el('li', null, 'empate ', el('b', { text: siglaT(x.t) }), ' x ', el('b', { text: siglaT(x.t2) }));

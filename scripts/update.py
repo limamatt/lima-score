@@ -198,6 +198,196 @@ def quadro_z4(saida_times, restantes, limite=10):
                 rodada=min((j["matchday"] for j in jogos), default=None))
 
 
+def quadros_cenarios(saida_times, restantes, vagas, prev, limite=11, max_linhas=7):
+    """Quadros "quem cai / quem vai" (Z4, Liberta e Pré): os cenários mais prováveis de resultados
+    (vence / empata / perde de cada clube da briga) e o desfecho de cada um. Conta exata com todas as
+    combinações dos jogos da briga; empate em pontos e vitórias fica como "no saldo"."""
+    from itertools import product
+    T = {t["id"]: t for t in saida_times}
+    C = lambda i, k: (T[i].get("certeza") or {}).get(k)
+    cfg = json.loads(ARQ_VAGAS.read_text(encoding="utf-8")) if ARQ_VAGAS.exists() else {}
+    base = {"grupos": 4, "pre": 2, **cfg.get("base", {})}
+    lib_extra = 1 if ((vagas or {}).get("libertadores") or {}).get("resultado") else 0
+    copa = ((vagas or {}).get("copa") or {}).get("time")
+    copa = copa if copa in T else None
+
+    def chave(p, i):
+        return (p[i][0], p[i][1])
+
+    def topn(F, p, n):
+        if n <= 0:
+            return set(), set(F), set(), 0
+        if n >= len(F):
+            return set(F), set(), set(), 0
+        o = sorted(F, key=lambda i: chave(p, i), reverse=True)
+        k = chave(p, o[n - 1])
+        grupo = {i for i in F if chave(p, i) == k}
+        dentro = {i for i in F if chave(p, i) > k}
+        vagas_ = n - len(dentro)
+        if vagas_ == len(grupo):
+            return dentro | grupo, set(F) - dentro - grupo, set(), 0
+        return dentro, set(F) - dentro - grupo, grupo, vagas_
+
+    Fz = [i for i in T if C(i, "rebaixamento") is None]
+    caidos = [i for i in T if C(i, "rebaixamento") == 1]
+    fica_n = len(Fz) - (4 - len(caidos))
+    Fl = [i for i in T if i != copa and (C(i, "libertadores") is None or C(i, "pre_libertadores") is None)]
+    c_lib = sum(1 for i in T if i != copa and i not in Fl and C(i, "libertadores") == 1)
+    c_pre = sum(1 for i in T if i != copa and i not in Fl and C(i, "pre_libertadores") == 1)
+    Fa = [i for i in Fl if C(i, "libertadores") is None]
+    Fb = [i for i in Fl if i not in Fa]
+    copa_aberta = copa is not None and C(copa, "rebaixamento") is None
+    todos = set(Fz) | set(Fl) | ({copa} if copa_aberta else set())
+    jogos = sorted([j for j in restantes if j["homeTeam"]["id"] in todos or j["awayTeam"]["id"] in todos],
+                   key=lambda j: j["utcDate"])
+    if not jogos or len(jogos) > limite:
+        return None
+    pares = [(j["homeTeam"]["id"], j["awayTeam"]["id"]) for j in jogos]
+    PR = []
+    for j in jogos:
+        pv = prev.get(j["id"]) or {}
+        PR.append([pv.get("casa", 40) / 100, pv.get("empate", 27) / 100, pv.get("fora", 33) / 100])
+
+    def status_copa(p):
+        if not copa_aberta:
+            return {"cai" if copa is not None and C(copa, "rebaixamento") == 1 else "fica"}
+        d, f, g, v = topn(Fz, p, fica_n)
+        return {"fica"} if copa in d else {"cai"} if copa in f else {"fica", "cai"}
+
+    def linhas_lib(p, st):
+        g_ = base["grupos"] + lib_extra + (1 if st == "cai" else 0)
+        return topn(Fl, p, g_ - c_lib), topn(Fl, p, g_ + base["pre"] - c_lib - c_pre)
+
+    # dá para separar a Pré? (quem briga pela Liberta sempre termina, no pior caso, na Pré)
+    separa = bool(Fa and Fb)
+
+    def resultado(zona, p, st):
+        if zona == "z4":
+            d, f, g, v = topn(Fz, p, fica_n)
+            return (frozenset(f), frozenset(g), len(g) - v if g else 0)
+        (d1, f1, g1, v1), (d2, f2, g2, v2) = linhas_lib(p, st)
+        if zona == "lib":
+            return (frozenset(d1), frozenset(g1), v1)
+        alvo = set(Fb) if separa else set(Fl)
+        certos = (d2 - d1 - g1) & alvo
+        amb = (((g1 | g2) - d1) & alvo) - certos
+        return (frozenset(certos), frozenset(amb), (v2 if g2 else 0) if amb else 0)
+
+    combos = []
+    for combo in product((0, 1, 2), repeat=len(jogos)):
+        p = {i: [T[i]["pts"], T[i]["v"]] for i in T}
+        pr = 1.0
+        for (h, a), r, pp in zip(pares, combo, PR):
+            pr *= pp[r]
+            if r == 0:
+                p[h][0] += 3; p[h][1] += 1
+            elif r == 1:
+                p[h][0] += 1; p[a][0] += 1
+            else:
+                p[a][0] += 3; p[a][1] += 1
+        sts = status_copa(p)
+        if separa and any(i not in linhas_lib(p, st)[1][0] for st in sts for i in Fa):
+            separa = False
+        combos.append((combo, p, pr, sts))
+
+    SUBS3 = [frozenset(x) for x in ((0,), (1,), (2,), (0, 1), (1, 2), (0, 2), (0, 1, 2))]
+    SUBS2 = [frozenset(x) for x in ((0,), (1,), (0, 1))]
+
+    def quadro(zona):
+        F = Fz if zona == "z4" else (Fb if separa else Fl) if zona == "pre" else Fl
+        if not F:
+            return None
+        js = [m for m, pr_ in enumerate(pares) if pr_[0] in F or pr_[1] in F]
+        usa_copa = zona != "z4" and copa_aberta
+        pontos, massa = {}, {}
+        for combo, p, pr, sts in combos:
+            for st in sts:
+                k = tuple(combo[m] for m in js) + ((0 if st == "fica" else 1,) if usa_copa else ())
+                pontos.setdefault(k, resultado(zona, p, st))
+                massa[k] = massa.get(k, 0) + pr / len(sts)
+        if len(set(pontos.values())) < 2:
+            return None
+        nv = len(js) + (1 if usa_copa else 0)
+        dom = [3] * len(js) + ([2] if usa_copa else [])
+        rel = [k for k in range(nv) if any(pontos.get(c[:k] + (x,) + c[k + 1:], o) != o
+                                           for c, o in pontos.items() for x in range(dom[k]))]
+        pts2, m2 = {}, {}
+        for c, o in pontos.items():
+            kk = tuple(c[k] for k in rel)
+            pts2[kk] = o
+            m2[kk] = m2.get(kk, 0) + massa[c]
+        lst = list(pts2)
+        MS = [m2[c] for c in lst]
+        subs = lambda k: SUBS3 if dom[k] == 3 else SUBS2
+        mask = {}
+        for k_, k in enumerate(rel):
+            for S in subs(k):
+                m = 0
+                for n, c in enumerate(lst):
+                    if c[k_] in S:
+                        m |= 1 << n
+                mask[(k_, S)] = m
+        por_res = {}
+        for n, c in enumerate(lst):
+            por_res[pts2[c]] = por_res.get(pts2[c], 0) | (1 << n)
+
+        def peso(m):
+            t, n = 0.0, 0
+            while m:
+                if m & 1:
+                    t += MS[n]
+                m >>= 1; n += 1
+            return t
+        cands = []
+        for cb in product(*[subs(k) for k in rel]):
+            m = (1 << len(lst)) - 1
+            for k_, S in enumerate(cb):
+                m &= mask[(k_, S)]
+            if not m:
+                continue
+            for res_, alvo in por_res.items():
+                if m & ~alvo == 0:
+                    cands.append((cb, res_, m, peso(m)))
+                    break
+        escolha, coberto = [], 0
+        while len(escolha) < max_linhas:
+            livres = [x for x in cands if x[2] & coberto == 0]
+            if not livres:
+                break
+            cb, r_, m, pm = max(livres, key=lambda x: (x[3], sum(len(S) for S in x[0])))
+            if pm < 0.01:
+                break
+            escolha.append((cb, r_)); coberto |= m
+        # colunas: cada clube da briga que joga, mais o "cai?" do clube da Copa
+        cols = []
+        for k in rel:
+            if k >= len(js):
+                cols.append(dict(copa=copa, k=k)); continue
+            h, a = pares[js[k]]
+            for t, adv, casa in ((h, a, True), (a, h, False)):
+                if t in F:
+                    cols.append(dict(time=t, adv=adv, casa=casa, k=k))
+        ROT = {"V": "Vence", "E": "Empata", "D": "Perde", "VE": "Não perde", "ED": "Não vence", "VD": "Não empata", "VED": "Qualquer"}
+        linhas = []
+        for cb, (certos, grupo, nv_) in escolha:
+            cel = []
+            for c in cols:
+                S = cb[rel.index(c["k"])]
+                if "copa" in c:
+                    cel.append({frozenset({0}): "Não cai", frozenset({1}): "Cai"}.get(S, "Qualquer"))
+                else:
+                    mp = {0: "V", 1: "E", 2: "D"} if c["casa"] else {0: "D", 1: "E", 2: "V"}
+                    cel.append(ROT["".join(sorted((mp[v] for v in S), key="VED".index))])
+            linhas.append(dict(cel=cel, certos=sorted(certos, key=lambda i: T[i]["nome"]),
+                               grupo=sorted(grupo, key=lambda i: T[i]["nome"]), n=nv_))
+        return dict(cols=[{k: v for k, v in c.items() if k not in ("k", "casa")} for c in cols],
+                    linhas=linhas, todos=peso(coberto) > 0.995)
+
+    out = dict(z4=quadro("z4"), lib=quadro("lib"), pre=quadro("pre"), caidos=caidos,
+               garantidos=[i for i in T if i != copa and C(i, "libertadores") == 1],
+               briga_lib=Fa if separa else [], rodada=min(j["matchday"] for j in jogos))
+    return out if any(out[z] for z in ("z4", "lib", "pre")) else None
+
 def certezas_matematicas(saida_times, restantes, vagas, exato=None):
     """100% e 0% só quando é matematicamente certo. Se a simulação deu 100% (ou 0%) mas ainda existe
     alguma combinação de resultados que muda isso, mostra 99,99% (ou 0,01%).
@@ -1276,6 +1466,11 @@ def main():
     except Exception as e:
         print(f"Quadro do Z4 falhou: {e.__class__.__name__}: {e}")
         quadro = None
+    try:
+        quadros = quadros_cenarios(saida_times, restantes, vagas, prev)
+    except Exception as e:
+        print(f"Quadros de cenários falharam: {e.__class__.__name__}: {e}")
+        quadros = None
 
     # canais de transmissão (preenchidos em data/transmissoes.json)
     arq_canais = ROOT / "data" / "transmissoes.json"
@@ -1479,7 +1674,7 @@ def main():
         temporada=dict(inicio=temporada["startDate"], fim=temporada["endDate"],
                        rodada_atual=temporada.get("currentMatchday")),
         simulacoes=N_SIM, times=saida_times, jogos=saida_jogos, jogadores=saida_jogadores,
-        arbitragem=arbitragem, cenarios=cenarios, quadro_z4=quadro, vagas=vagas,
+        arbitragem=arbitragem, cenarios=cenarios, quadro_z4=quadro, quadros=quadros, vagas=vagas,
     )
 
     # só grava (e muda a data) se algum número mudou
