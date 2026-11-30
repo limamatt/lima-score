@@ -948,7 +948,7 @@
     }
 
     const card = el('div', { class: 'card' });
-    const wrap = el('div', { class: 'tbl-wrap tbl-fixa' });
+    const wrap = el('div', { class: 'tbl-wrap' });
     alturaTopo();
     const tb = el('tbody');
     let head;
