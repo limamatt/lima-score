@@ -50,7 +50,46 @@ FAIXAS = [
 ARQ_VAGAS = ROOT / "data" / "vagas.json"
 
 
-def certezas_matematicas(saida_times, restantes, vagas):
+def enumeracao_exata(saida_times, restantes, limite=13):
+    """Com poucos jogos faltando, testa TODAS as combinações de resultado (vitória, empate, derrota).
+    Para cada clube guarda a melhor e a pior posição possíveis e, para cada quantidade de pontos que ele
+    ainda somar, a pior posição possível (empates em pontos e vitórias contam contra ele: o saldo é incerto).
+    Leva em conta confronto direto (dois rivais não podem vencer o mesmo jogo)."""
+    jogos = [(j["homeTeam"]["id"], j["awayTeam"]["id"]) for j in restantes]
+    if len(jogos) > limite:
+        return None
+    from itertools import product
+    base = {t["id"]: (t["pts"], t["v"]) for t in saida_times}
+    ids = list(base)
+    melhor = {i: 99 for i in ids}
+    pior = {i: 0 for i in ids}
+    pior_por_ganho = {i: {} for i in ids}
+    melhor_por_ganho = {i: {} for i in ids}
+    for combo in product((0, 1, 2), repeat=len(jogos)):
+        p = {i: base[i][0] for i in ids}
+        v = {i: base[i][1] for i in ids}
+        ganho = {i: 0 for i in ids}
+        for (h, a), r in zip(jogos, combo):
+            if r == 0:
+                p[h] += 3; v[h] += 1; ganho[h] += 3
+            elif r == 1:
+                p[h] += 1; p[a] += 1; ganho[h] += 1; ganho[a] += 1
+            else:
+                p[a] += 3; v[a] += 1; ganho[a] += 3
+        chave = {i: (p[i], v[i]) for i in ids}
+        for i in ids:
+            acima = sum(1 for o in ids if chave[o] > chave[i])
+            empat = sum(1 for o in ids if o != i and chave[o] == chave[i])
+            bp, wp = 1 + acima, 1 + acima + empat
+            melhor[i] = min(melhor[i], bp)
+            pior[i] = max(pior[i], wp)
+            g = ganho[i]
+            pior_por_ganho[i][g] = max(pior_por_ganho[i].get(g, 0), wp)
+            melhor_por_ganho[i][g] = min(melhor_por_ganho[i].get(g, 99), bp)
+    return dict(melhor=melhor, pior=pior, pior_por_ganho=pior_por_ganho, melhor_por_ganho=melhor_por_ganho)
+
+
+def certezas_matematicas(saida_times, restantes, vagas, exato=None):
     """100% e 0% só quando é matematicamente certo. Se a simulação deu 100% (ou 0%) mas ainda existe
     alguma combinação de resultados que muda isso, mostra 99,99% (ou 0,01%).
     Limites conservadores: pior caso = só os outros pontuam; melhor caso = só ele pontua."""
@@ -68,9 +107,12 @@ def certezas_matematicas(saida_times, restantes, vagas):
         i = t["id"]
         melhor = 1 + sum(1 for j in pts if j != i and pts[j] > mx[i])          # posição no melhor cenário
         pior = 1 + sum(1 for j in pts if j != i and mx[j] >= pts[i])           # posição no pior cenário
+        if exato:                                                              # conta exata, com confronto direto
+            melhor, pior = exato["melhor"][i], exato["pior"][i]
         gmin = base + (1 if lib.get("resultado") else 0)
         gmax = base + (0 if lib.get("resultado") is False else 1) + (1 if copa is not None else 0)
-        m1 = melhor - (1 if copa is not None else 0)                            # o time da Copa pode sair da conta
+        # o time da Copa (vaga garantida por fora) só sai da conta se puder terminar à frente deste clube
+        m1 = melhor - (1 if copa is not None and copa != i and mx.get(copa, 0) >= pts[i] else 0)
         if i == copa:
             certo = dict(titulo=pior == 1, rebaixamento=melhor >= 17, libertadores=pior <= 16,
                          pre_libertadores=False, sulamericana=False)
@@ -700,7 +742,7 @@ def regras_vagas(ids, idx, times, posicoes, token):
 
 
 def montar_cenarios(ids, idx, times, restantes, proximo, resultados, posicoes, pts, direta=None, g_hoje=4, pular=None,
-                    pre=None, g_pre=None, certeza=None, g_min=None, n_pre=0, rodada_vigente=None):
+                    pre=None, g_pre=None, certeza=None, g_min=None, n_pre=0, rodada_vigente=None, exato=None):
     """Para cada clube que ainda briga pelo G4 ou contra o Z4: o que muda com o resultado do
     próximo jogo, para quem torcer (quem secar) e quantos pontos deixam a vaga praticamente certa.
     Tudo sai das mesmas simulações do fim do campeonato."""
@@ -746,6 +788,17 @@ def montar_cenarios(ids, idx, times, restantes, proximo, resultados, posicoes, p
             precisa = outros[vagas_z - 1] + 1 if len(outros) >= vagas_z else int(pts_de[t])
             matematica = dict(pontos=precisa, faltam=max(0, precisa - int(pts_de[t])),
                               possivel=precisa <= int(pts_de[t]) + 3 * faltam[t], jogos=faltam[t])
+            if exato:
+                # quantos pontos ele precisa somar para garantir em QUALQUER combinação dos outros jogos
+                ppg = exato["pior_por_ganho"][t]
+                ok = sorted(g for g, wp in ppg.items() if wp <= vagas_z)
+                ganhos = sorted(ppg)
+                minimo = next((g for g in ganhos if all(ppg[h] <= vagas_z for h in ganhos if h >= g)), None)
+                matematica = dict(pontos=int(pts_de[t]) + (minimo if minimo is not None else 3 * faltam[t] + 1),
+                                  faltam=minimo if minimo is not None else 3 * faltam[t] + 1,
+                                  possivel=minimo is not None, jogos=faltam[t], exata=True)
+                if minimo == 0:
+                    continue   # garantido com qualquer resultado
             if matematica["faltam"] == 0:
                 continue   # já tem pontos que ninguém alcança: está decidido
             pc = lambda m: round(float(dentro[m].mean()) * 100, 1) if m.sum() >= 30 else None
@@ -1076,7 +1129,8 @@ def main():
             **faixas,
         ))
     saida_times.sort(key=lambda x: x["pos"])
-    certezas_matematicas(saida_times, restantes, vagas)
+    exato = enumeracao_exata(saida_times, restantes)
+    certezas_matematicas(saida_times, restantes, vagas, exato)
     lib_ = vagas.get("libertadores") or {}
     g_min = vagas["grupos"] - (1 if (vagas.get("copa") or {}).get("rebaixado_hoje") else 0)
     datas_rod = {}
@@ -1095,7 +1149,7 @@ def main():
                                direta=v_grupos, g_hoje=vagas["grupos"], pular=vagas["copa"]["time"],
                                pre=v_pre, g_pre=vagas["grupos"] + vagas["pre"],
                                certeza={t["id"]: t.get("certeza", {}) for t in saida_times}, g_min=g_min, n_pre=vagas["pre"],
-                               rodada_vigente=rodada_vigente)
+                               rodada_vigente=rodada_vigente, exato=exato)
     # nos cenários (chances condicionais), 100% e 0% saem das simulações e não são prova: 99,99% e 0,01%
     def _sem_certeza(x):
         if isinstance(x, dict):
