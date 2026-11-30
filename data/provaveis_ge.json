@@ -1,80 +1,5 @@
 {
  "jogos": {
-  "555103": {
-   "casa": {
-    "titulares": [
-     [
-      "Hugo Souza"
-     ],
-     [
-      "Matheuzinho",
-      "André Ramalho",
-      "Gustavo Henrique",
-      "Fabrizio Angileri"
-     ],
-     [
-      "Breno Bidon",
-      "André",
-      "Rodrigo Garro"
-     ],
-     [
-      "Kaio César",
-      "Yuri Alberto",
-      "Matheus Bidu"
-     ]
-    ],
-    "url": "https://ge.globo.com/sp/futebol/brasileirao-serie-a/noticia/2026/11/29/corinthians-x-gremio-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Gabriel Paulista",
-     "Zakaria Labyad",
-     "Kayke"
-    ],
-    "pendurados": [
-     "André",
-     "Raniele",
-     "Breno Bidon",
-     "Kauê",
-     "Matheus Bidu",
-     "Matheus Pereira",
-     "Pedro Milans",
-     "Rodrigo Garro",
-     "Yuri Alberto"
-    ]
-   },
-   "fora": {
-    "titulares": [
-     [
-      "Weverton"
-     ],
-     [
-      "Gustavo Martins",
-      "Wallace",
-      "Kannemann"
-     ],
-     [
-      "João Pedro",
-      "Villasanti",
-      "Dodi",
-      "Marlon"
-     ],
-     [
-      "Pavon",
-      "Carlos Vinícius",
-      "Amuzu"
-     ]
-    ],
-    "url": "https://ge.globo.com/sp/futebol/brasileirao-serie-a/noticia/2026/11/29/corinthians-x-gremio-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Nardoni",
-     "Noriega"
-    ],
-    "pendurados": [
-     "Caio Paulista",
-     "Diego Caito",
-     "Nardoni"
-    ]
-   }
-  },
   "555100": {
    "casa": {
     "titulares": [
@@ -116,19 +41,8 @@
   }
  },
  "diag": {
-  "hora": "2026-11-29T21:20:53+00:00",
+  "hora": "2026-11-30T00:17:56+00:00",
   "materias": [
-   [
-    "Corinthians x Grêmio: onde assistir ao vivo, horário e escalações",
-    {
-     "1779": 4,
-     "1767": 4
-    }
-   ],
-   [
-    "Escalação do Corinthians: Seedorf faz mistério, mas terá força máxima para enfre",
-    {}
-   ],
    [
     "Atlético-MG x Vasco: onde assistir ao vivo, horário e escalações",
     {
@@ -143,16 +57,6 @@
     }
    ]
   ],
-  "amostra": [
-   [
-    "Escalação do Corinthians: Seedorf faz mistério, mas terá força máxima para enfre",
-    [
-     "São três as dúvidas na escalação titular: André Ramalho ou João Pedro Tchoca na zaga, André ou Raniele no meio de campo e Yuri Alberto ou Memphis Depay como ref",
-     "O centroavante Yuri Alberto, desfalque nos dois últimos jogos devido a uma suspensão no STJD, está de volta. Além dele, o volante André Carrillo está de volta a",
-     "A provável escalação para esta partida tem Hugo Souza; Matheuzinho, André Ramalho (João Pedro Tchoca), Gustavo Henrique e Fabrizio Angileri; Breno Bidon, André ",
-     "O Corinthians tem 41 pontos ganhos e ocupa a 15ª colocação. O clube tem a mesma pontuação de Grêmio e Mirassol e apenas está fora da zona do rebaixamento devido"
-    ]
-   ]
-  ]
+  "amostra": []
  }
 }
