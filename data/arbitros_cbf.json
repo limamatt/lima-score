@@ -20017,7 +20017,52 @@
    "fora": "Fluminense",
    "casa_id": 4286,
    "fora_id": 1765,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Lucas Casagrande",
+     "uf": "PR"
+    },
+    "assistente1": {
+     "nome": "Alessandro Alvaro Rocha de Matos",
+     "uf": "BA"
+    },
+    "assistente2": {
+     "nome": "Andrey Luiz de Freitas",
+     "uf": "PR"
+    },
+    "quarto": {
+     "nome": "Roger Goulart",
+     "uf": "RS"
+    },
+    "quinto_arbitro": {
+     "nome": "Tiago Augusto Kappes Diel",
+     "uf": "RS"
+    },
+    "assessor": {
+     "nome": "Vayran da Silva Rosa",
+     "uf": "SC"
+    },
+    "var": {
+     "nome": "Diego Pombo Lopez",
+     "uf": "BA"
+    },
+    "avar": {
+     "nome": "Paulo de Tarso Bregalda Gussen",
+     "uf": "BA"
+    },
+    "avar2": {
+     "nome": "Thayslane de Melo Costa",
+     "uf": "SE"
+    },
+    "observador_de_var": {
+     "nome": "Kleber Lucio Gil",
+     "uf": "BR"
+    },
+    "quality_manager": {
+     "nome": "Jesmar Benedito Miranda de Paula",
+     "uf": "GO"
+    }
+   }
   },
   "376": {
    "jogo": 376,
@@ -20028,7 +20073,52 @@
    "fora": "Internacional",
    "casa_id": 1771,
    "fora_id": 6684,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Davi De Oliveira Lacerda",
+     "uf": "ES"
+    },
+    "assistente1": {
+     "nome": "Victor Hugo Imazu dos Santos",
+     "uf": "PR"
+    },
+    "assistente2": {
+     "nome": "Leone Carvalho Rocha",
+     "uf": "GO"
+    },
+    "quarto": {
+     "nome": "Afro Rocha De Carvalho Filho",
+     "uf": "PB"
+    },
+    "quinto_arbitro": {
+     "nome": "Rafael Guedes de Lima",
+     "uf": "PB"
+    },
+    "assessor": {
+     "nome": "Marcelo Rogerio",
+     "uf": "SP"
+    },
+    "var": {
+     "nome": "Wagner Reway",
+     "uf": "SC"
+    },
+    "avar": {
+     "nome": "Eder Alexandre",
+     "uf": "SC"
+    },
+    "avar2": {
+     "nome": "Adriano Milczvski",
+     "uf": "PR"
+    },
+    "observador_de_var": {
+     "nome": "Ana Karina Marques Valentin",
+     "uf": "PE"
+    },
+    "quality_manager": {
+     "nome": "Bernardo Campos Martins",
+     "uf": "SP"
+    }
+   }
   },
   "377": {
    "jogo": 377,
@@ -20050,7 +20140,52 @@
    "fora": "São Paulo",
    "casa_id": 1768,
    "fora_id": 1776,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Wilton Pereira Sampaio",
+     "uf": "GO"
+    },
+    "assistente1": {
+     "nome": "Rafael da Silva Alves",
+     "uf": "RS"
+    },
+    "assistente2": {
+     "nome": "Joverton Wesley De Souza Lima",
+     "uf": "RO"
+    },
+    "quarto": {
+     "nome": "Bruno Pereira Vasconcelos",
+     "uf": "BA"
+    },
+    "quinto_arbitro": {
+     "nome": "Jonny Kamenach Rocha",
+     "uf": "GO"
+    },
+    "assessor": {
+     "nome": "Cleiber Elias Leite",
+     "uf": "GO"
+    },
+    "var": {
+     "nome": "Pablo Ramon Goncalves Pinheiro",
+     "uf": "RN"
+    },
+    "avar": {
+     "nome": "Flavio Gomes Barroca",
+     "uf": "RN"
+    },
+    "avar2": {
+     "nome": "Raphael Garcia de Andrade",
+     "uf": "ES"
+    },
+    "observador_de_var": {
+     "nome": "Aldeilma Luzia da Silva",
+     "uf": "RN"
+    },
+    "quality_manager": {
+     "nome": "Tatiana Pacheco Lima Guedes",
+     "uf": "RJ"
+    }
+   }
   },
   "379": {
    "jogo": 379,
@@ -20075,5 +20210,5 @@
    "equipe": {}
   }
  },
- "atualizado": "2026-11-25T01:05:29+00:00"
+ "atualizado": "2026-11-30T22:49:45+00:00"
 }
