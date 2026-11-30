@@ -19973,7 +19973,52 @@
    "fora": "Chapecoense",
    "casa_id": 1783,
    "fora_id": 1772,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Edina Alves Batista",
+     "uf": "SP"
+    },
+    "assistente1": {
+     "nome": "Neuza Ines Back",
+     "uf": "SP"
+    },
+    "assistente2": {
+     "nome": "Fabrini Bevilaqua Costa",
+     "uf": "SP"
+    },
+    "quarto": {
+     "nome": "Andreza Helena de Siqueira",
+     "uf": "MG"
+    },
+    "quinto_arbitro": {
+     "nome": "Karla Renata Cavalcanti De Santana",
+     "uf": "PE"
+    },
+    "assessor": {
+     "nome": "Janette Mara Arcanjo",
+     "uf": "MG"
+    },
+    "var": {
+     "nome": "Adeli Mara Monteiro",
+     "uf": "SP"
+    },
+    "avar": {
+     "nome": "Amanda Matias Masseira",
+     "uf": "SP"
+    },
+    "avar2": {
+     "nome": "Flavio Rodrigues de Souza",
+     "uf": "SP"
+    },
+    "observador_de_var": {
+     "nome": "Marcelo Carvalho Van Gasse",
+     "uf": "SP"
+    },
+    "quality_manager": {
+     "nome": "Maria Victoria Benetti Vargas",
+     "uf": "BR"
+    }
+   }
   },
   "372": {
    "jogo": 372,
@@ -19984,7 +20029,52 @@
    "fora": "Vitória",
    "casa_id": 1780,
    "fora_id": 1782,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Savio Pereira Sampaio",
+     "uf": "DF"
+    },
+    "assistente1": {
+     "nome": "Alex dos Santos",
+     "uf": "SC"
+    },
+    "assistente2": {
+     "nome": "Daniel Henrique da Silva Andrade",
+     "uf": "DF"
+    },
+    "quarto": {
+     "nome": "Daniel Alejandro Hidalgo Blanco",
+     "uf": "RR"
+    },
+    "quinto_arbitro": {
+     "nome": "Izabele de Oliveira",
+     "uf": "SP"
+    },
+    "assessor": {
+     "nome": "Renato Cardoso da Conceicao",
+     "uf": "MG"
+    },
+    "var": {
+     "nome": "Caio Max Augusto Vieira",
+     "uf": "GO"
+    },
+    "avar": {
+     "nome": "Clovis Amaral da Silva",
+     "uf": "PE"
+    },
+    "avar2": {
+     "nome": "Eduardo Tomaz de Aquino Valadao",
+     "uf": "GO"
+    },
+    "observador_de_var": {
+     "nome": "Ednilson Corona",
+     "uf": "SP"
+    },
+    "quality_manager": {
+     "nome": "Larissa Ramos Monteiro",
+     "uf": "BR"
+    }
+   }
   },
   "373": {
    "jogo": 373,
@@ -19995,7 +20085,52 @@
    "fora": "Botafogo",
    "casa_id": 6685,
    "fora_id": 1770,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Rodrigo Jose Pereira de Lima",
+     "uf": "PE"
+    },
+    "assistente1": {
+     "nome": "Bruno Raphael Pires",
+     "uf": "GO"
+    },
+    "assistente2": {
+     "nome": "Francisco Chaves Bezerra Junior",
+     "uf": "PE"
+    },
+    "quarto": {
+     "nome": "Fernando Antonio Mendes de Salles Nascimento Filho",
+     "uf": "PA"
+    },
+    "quinto_arbitro": {
+     "nome": "Acacio Menezes Leao",
+     "uf": "PA"
+    },
+    "assessor": {
+     "nome": "Silvio Eduardo Silva E Silva",
+     "uf": "MA"
+    },
+    "var": {
+     "nome": "Rodolpho Toski Marques",
+     "uf": "PR"
+    },
+    "avar": {
+     "nome": "Sidmar Dos Santos Meurer",
+     "uf": "PR"
+    },
+    "avar2": {
+     "nome": "Adriano Barros Carneiro",
+     "uf": "MA"
+    },
+    "observador_de_var": {
+     "nome": "Raimundo Nonato Lopo De Abreu",
+     "uf": "DF"
+    },
+    "quality_manager": {
+     "nome": "Fabio Filipus",
+     "uf": "PR"
+    }
+   }
   },
   "374": {
    "jogo": 374,
@@ -20006,7 +20141,52 @@
    "fora": "Coritiba SAF",
    "casa_id": 1769,
    "fora_id": 4241,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Charly Wendy Straub Deretti",
+     "uf": "SC"
+    },
+    "assistente1": {
+     "nome": "Fernanda Nandrea Gomes Antunes",
+     "uf": "MG"
+    },
+    "assistente2": {
+     "nome": "Anne Kesy Gomes de Sa",
+     "uf": "AM"
+    },
+    "quarto": {
+     "nome": "Julio Cesar Pfleger",
+     "uf": "SC"
+    },
+    "quinto_arbitro": {
+     "nome": "Maria De Fatima Mendonca Da Trindade",
+     "uf": "AL"
+    },
+    "assessor": {
+     "nome": "Vidal Cordeiro Lopes",
+     "uf": "BA"
+    },
+    "var": {
+     "nome": "Vinicius Gomes do Amaral",
+     "uf": "MG"
+    },
+    "avar": {
+     "nome": "Helen Aparecida Goncalves Silva Araujo",
+     "uf": "MG"
+    },
+    "avar2": {
+     "nome": "Emerson de Almeida Ferreira",
+     "uf": "MG"
+    },
+    "observador_de_var": {
+     "nome": "Hilton Moutinho Rodrigues",
+     "uf": "RJ"
+    },
+    "quality_manager": {
+     "nome": "Arnaldo Jasson Araujo Santos",
+     "uf": "BR"
+    }
+   }
   },
   "375": {
    "jogo": 375,
@@ -20129,7 +20309,52 @@
    "fora": "Mirassol",
    "casa_id": 1767,
    "fora_id": 4364,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Ramon Abatti Abel",
+     "uf": "SC"
+    },
+    "assistente1": {
+     "nome": "Bruno Boschilia",
+     "uf": "PR"
+    },
+    "assistente2": {
+     "nome": "Nailton Junior de Sousa Oliveira",
+     "uf": "CE"
+    },
+    "quarto": {
+     "nome": "Jefferson Ferreira de Moraes",
+     "uf": "GO"
+    },
+    "quinto_arbitro": {
+     "nome": "Alexandre de Medeiros Lodetti",
+     "uf": "SC"
+    },
+    "assessor": {
+     "nome": "Claudio Jose de Oliveira Soares",
+     "uf": "BR"
+    },
+    "var": {
+     "nome": "Rafael Traci",
+     "uf": "SC"
+    },
+    "avar": {
+     "nome": "Helton Nunes",
+     "uf": "SC"
+    },
+    "avar2": {
+     "nome": "Alisson Sidnei Furtado",
+     "uf": "TO"
+    },
+    "observador_de_var": {
+     "nome": "Sergio Cristiano Nascimento",
+     "uf": "RJ"
+    },
+    "quality_manager": {
+     "nome": "Joel Tolentino Damata Junior",
+     "uf": "MG"
+    }
+   }
   },
   "378": {
    "jogo": 378,
@@ -20196,7 +20421,52 @@
    "fora": "Atlético Mineiro",
    "casa_id": 1777,
    "fora_id": 1766,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Anderson Daronco",
+     "uf": "RS"
+    },
+    "assistente1": {
+     "nome": "Michael Stanislau",
+     "uf": "RS"
+    },
+    "assistente2": {
+     "nome": "Schumacher Marques Gomes",
+     "uf": "PB"
+    },
+    "quarto": {
+     "nome": "Paulo Roberto Alves Junior",
+     "uf": "PR"
+    },
+    "quinto_arbitro": {
+     "nome": "Daniel de Oliveira Alves Pereira",
+     "uf": "RJ"
+    },
+    "assessor": {
+     "nome": "Ubirajara Ferraz Jota",
+     "uf": "PE"
+    },
+    "var": {
+     "nome": "Daniel Nobre Bins",
+     "uf": "RS"
+    },
+    "avar": {
+     "nome": "Andre da Silva Bitencourt",
+     "uf": "RS"
+    },
+    "avar2": {
+     "nome": "Rafael Rodrigo Klein",
+     "uf": "RS"
+    },
+    "observador_de_var": {
+     "nome": "Simone Xavier de Paula E Silva",
+     "uf": "SP"
+    },
+    "quality_manager": {
+     "nome": "Felipe Costa Bastos Abrahao",
+     "uf": "BR"
+    }
+   }
   },
   "380": {
    "jogo": 380,
@@ -20207,8 +20477,53 @@
    "fora": "Corinthians",
    "casa_id": 4287,
    "fora_id": 1779,
-   "equipe": {}
+   "equipe": {
+    "arbitro": {
+     "nome": "Paulo Cesar Zanovelli da Silva",
+     "uf": "MG"
+    },
+    "assistente1": {
+     "nome": "Thiaggo Americano Labes",
+     "uf": "SC"
+    },
+    "assistente2": {
+     "nome": "Luis Carlos de Franca Costa",
+     "uf": "RN"
+    },
+    "quarto": {
+     "nome": "Leonardo Willers Lorenzatto",
+     "uf": "MT"
+    },
+    "quinto_arbitro": {
+     "nome": "Cipriano da Silva Sousa",
+     "uf": "TO"
+    },
+    "assessor": {
+     "nome": "Jackson Lourenco Massarra dos Santos",
+     "uf": "RJ"
+    },
+    "var": {
+     "nome": "Heber Roberto Lopes",
+     "uf": "SC"
+    },
+    "avar": {
+     "nome": "Luciano Roggenbaum",
+     "uf": "PR"
+    },
+    "avar2": {
+     "nome": "Braulio da Silva Machado",
+     "uf": "SC"
+    },
+    "observador_de_var": {
+     "nome": "Ricardo Marques Ribeiro",
+     "uf": "MG"
+    },
+    "quality_manager": {
+     "nome": "Nayara Pereira dos Santos",
+     "uf": "BR"
+    }
+   }
   }
  },
- "atualizado": "2026-11-30T22:49:45+00:00"
+ "atualizado": "2026-11-30T23:47:39+00:00"
 }
