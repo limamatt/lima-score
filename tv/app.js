@@ -214,13 +214,11 @@
 
   function drawHighlights() {
     var box = $('highlights'); box.innerHTML = '';
-    var list = highlightGames();
+    // só a prévia do vídeo (sem placar nem escudos); jogo sem vídeo postado ainda não aparece
+    var list = highlightGames().filter(function (j) { return j.video; });
     list.forEach(function (j) {
-      var h = teams[j.casa] || {}, a = teams[j.fora] || {};
       var c = el('div', 'hl');
-      c.innerHTML = '<div class="th">' + (j.video ? '<img src="https://i.ytimg.com/vi/' + esc(j.video) + '/hqdefault.jpg"><span class="play">▶</span>' : '<span class="crests"><img src="' + esc(h.escudo) + '"><img src="' + esc(a.escudo) + '"></span><span class="play">▶</span>') + '</div>' +
-        '<div class="sc"><img src="' + esc(h.escudo) + '"><b>' + esc(h.sigla) + '</b><span class="g">' + j.gols_casa + ' × ' + j.gols_fora + '</span><b>' + esc(a.sigla) + '</b><img src="' + esc(a.escudo) + '"></div>' +
-        '<div class="mt">Rodada ' + j.rodada + ' · ' + when(j).split(' · ')[0] + '</div>';
+      c.innerHTML = '<div class="th"><img src="https://i.ytimg.com/vi/' + esc(j.video) + '/hqdefault.jpg"><span class="play">▶</span></div>';
       c._act = function () { if (j.video) openApp('youtube', j.video); else toast('Vídeo ainda não foi postado'); };
       c.onclick = c._act;
       box.appendChild(c);
