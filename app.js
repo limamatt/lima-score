@@ -670,7 +670,7 @@
     }
 
     // cenários: quem ainda briga pelo G4 e contra o Z4
-    if (D.cenarios && D.cenarios.length) app.append(secaoCenarios());
+    // Cenários removidos a pedido (o código de secaoCenarios fica guardado)
 
 
   }
