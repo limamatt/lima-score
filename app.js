@@ -62,7 +62,12 @@
   function timeLinkSigla(id) {
     const t = T[id];
     return el('a', { class: 'team sigla', href: '#clube-' + id, 'aria-label': t ? t.nome : '', title: t ? t.nome : '' },
-      escudo(id, 'tb'), D ? placarAoVivo(id) : null);
+      escudo(id, 'tb'), el('span', { class: 'sigla-time', text: t ? t.sigla : '' }), D ? placarAoVivo(id) : null);
+  }
+  // altura da barra do topo, para o que fica fixo logo abaixo dela
+  function alturaTopo() {
+    const tb = document.querySelector('.topbar');
+    if (tb) document.documentElement.style.setProperty('--topo-h', tb.offsetHeight + 'px');
   }
   // vagas de hoje (mudam com a final da Liberta e com o rebaixamento do Grêmio): vêm de data/vagas.json pelo robô
   const VG = () => (D && D.vagas) || { grupos: 4, pre: 2, sul: 6, excluido: null };
@@ -173,7 +178,7 @@
     if (encerrado(j)) placar = el('div', { class: 'sc final num', text: `${j.gols_casa} × ${j.gols_fora}` });
     else if (aoVivo(j) && j.gols_casa != null) placar = el('div', { class: 'sc live num', text: `${j.gols_casa} × ${j.gols_fora}` });
     else placar = el('div', { class: 'sc vs', 'aria-hidden': 'true', text: '×' });
-    const timeCartao = (id) => { const t = T[id]; return el('span', { class: 'team' }, escudo(id, 'md'), el('span', { text: t ? t.nome : '?' })); };
+    const timeCartao = (id) => { const t = T[id]; return el('span', { class: 'team' }, escudo(id, 'md'), el('span', { class: opts.curto ? 'sigla-time' : null, title: opts.curto && t ? t.nome : null, text: t ? (opts.curto ? t.sigla : t.nome) : '?' })); };
     const card = el('article', { class: 'card game clicavel' + (aoVivo(j) ? ' is-live' : ''), tabindex: '0', role: 'link',
       'aria-label': `${T[j.casa] ? T[j.casa].nome : ''} x ${T[j.fora] ? T[j.fora].nome : ''}: ver detalhes do jogo`,
       onclick: (e) => { if (!e.target.closest('a')) location.hash = '#jogo-' + j.id; },
@@ -946,7 +951,8 @@
     }
 
     const card = el('div', { class: 'card' });
-    const wrap = el('div', { class: 'tbl-wrap' });
+    const wrap = el('div', { class: 'tbl-wrap tbl-fixa' });
+    alturaTopo();
     const tb = el('tbody');
     let head;
     if (estado.tabela === 'classificacao') {
@@ -1025,17 +1031,19 @@
         'aria-label': `${i}ª rodada`, text: i, onclick: () => { estado.rodada = i; render(); },
       }));
     }
-    app.append(chips);
+    const fixa = el('div', { class: 'rod-fixa' }, chips);
+    app.append(fixa);
+    alturaTopo();
     const nav = el('div', { class: 'round-nav' },
       el('h2', { text: `${r}ª rodada` }),
       el('div', { class: 'arrows' },
         el('button', { class: 'btn', type: 'button', disabled: r <= 1, 'aria-label': 'Rodada anterior', text: '←', onclick: () => { estado.rodada = r - 1; render(); } }),
         el('button', { class: 'btn', type: 'button', disabled: r >= 38, 'aria-label': 'Próxima rodada', text: '→', onclick: () => { estado.rodada = r + 1; render(); } })));
-    app.append(nav);
+    fixa.append(nav);
     const jogos = D.jogos.filter((j) => j.rodada === r).sort((a, b) => a.data.localeCompare(b.data));
     if (jogos.some((j) => !encerrado(j))) app.append(legendaJogo());
     const g = el('div', { class: 'games' });
-    jogos.forEach((j) => g.append(cartaoJogo(j)));
+    jogos.forEach((j) => g.append(cartaoJogo(j, { curto: true })));
     app.append(g);
     requestAnimationFrame(() => {
       const b = chips.querySelector('[aria-pressed="true"]');

@@ -712,3 +712,14 @@ td.pos .mov.sobe{color:var(--good)}td.pos .mov.desce{color:var(--bad)}
 .qc-sd{font-size:.68rem;line-height:1.15}.qc-sd b{color:#ffd27a}
 .qc-nota{font-size:.74rem;color:var(--muted);margin:.45rem .1rem 0}
 @media (min-width:500px){.qc-c{font-size:.78rem}.qc-c.q{font-size:.7rem}}
+
+/* Rodadas: escolha da rodada fica fixa embaixo da barra do topo */
+.rod-fixa{position:sticky;top:var(--topo-h,58px);z-index:6;background:var(--bg);margin:0 -1rem;padding:.5rem 1rem .1rem;border-bottom:1px solid var(--line)}
+.rod-fixa .rounds{margin-bottom:.4rem}.rod-fixa .round-nav{margin-bottom:.3rem}
+.sigla-time{font-family:var(--display);font-weight:800;letter-spacing:.03em}
+/* Tabela: cabeçalho fixo enquanto rola (a rolagem fica dentro da tabela) */
+.tbl-fixa{max-height:calc(100dvh - var(--topo-h,58px) - 5.5rem);overflow:auto}
+.tbl-fixa thead th{position:sticky;top:0;z-index:3;background:var(--surface);box-shadow:0 1px 0 var(--line)}
+.tbl-fixa thead th.sticky-col2{z-index:4;left:0}
+a.team.sigla{gap:.35rem;flex-direction:row!important;flex-wrap:nowrap;align-items:center;justify-content:flex-start}a.team.sigla .sigla-time{font-size:.9rem;color:var(--fg)}
+.sticky-col2{width:4.6rem;min-width:4.6rem}
