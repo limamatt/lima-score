@@ -367,6 +367,24 @@ def quadros_cenarios(saida_times, restantes, vagas, prev, limite=11, max_linhas=
             for t, adv, casa in ((h, a, True), (a, h, False)):
                 if t in F:
                     cols.append(dict(time=t, adv=adv, casa=casa, k=k))
+        # "vence ou empata" vira duas linhas: uma com a vitória e outra com o empate
+        def separa_ve(cb):
+            saida = [cb]
+            for c in cols:
+                if "copa" in c:
+                    continue
+                k_ = rel.index(c["k"])
+                ve = frozenset({0, 1}) if c["casa"] else frozenset({1, 2})
+                nova = []
+                for x in saida:
+                    if x[k_] == ve:
+                        vit = frozenset({0}) if c["casa"] else frozenset({2})
+                        nova += [x[:k_] + (vit,) + x[k_ + 1:], x[:k_] + (frozenset({1}),) + x[k_ + 1:]]
+                    else:
+                        nova.append(x)
+                saida = nova
+            return saida
+        escolha = [(x, r_) for cb, r_ in escolha for x in separa_ve(cb)]
         ROT = {"V": "Vence", "E": "Empata", "D": "Perde", "VE": "Vence ou empata", "ED": "Não vence", "VD": "Não empata", "VED": "Qualquer"}
         linhas = []
         for cb, (certos, grupo, nv_) in escolha:
