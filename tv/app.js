@@ -159,6 +159,10 @@
       d.times.forEach(function (t) { teams[t.id] = t; });
       try { localStorage.setItem('limatv.site', JSON.stringify(d)); } catch (e) {}
       drawAll(); schedule();
+      // artilharia e assistências do mesmo arquivo da aba Jogadores do site (assistências oficiais do Cartola)
+      getJSON(DATA + 'jogadores.json', function (pj) {
+        if (pj && pj.jogadores && pj.jogadores.length) { jogs = pj.jogadores; drawAll(); }
+      });
     });
   }
 
@@ -381,15 +385,33 @@
     return '· × <img src="' + esc(oth.escudo) + '">' + esc(oth.nome) + (j.casa === id ? '' : ' <span style="opacity:.6">(fora)</span>');
   }
 
+  var jogs = null;
+  // líderes de um quesito; empatados aparecem juntos (até 2 nomes)
+  function lideres(campo) {
+    var base = jogs ? jogs.map(function (x) { return {nome: x.nome, time: x.clube, v: campo === 'gols' ? x.gols : x.assist}; })
+      : (site.jogadores || []).map(function (x) { return {nome: x.nome, time: x.time, v: campo === 'gols' ? x.gols : x.assistencias}; });
+    var max = 0;
+    base.forEach(function (x) { if ((x.v || 0) > max) max = x.v; });
+    if (!max) return null;
+    return {v: max, quem: base.filter(function (x) { return x.v === max; }).sort(function (a, b) { return a.nome < b.nome ? -1 : 1; })};
+  }
+  function linhaLider(rotulo, l, sufixo) {
+    if (!l) return '';
+    var q = l.quem, mostra = q.slice(0, 2);
+    var imgs = mostra.map(function (x) { return '<img src="' + esc((teams[x.time] || {}).escudo) + '">'; }).join('');
+    var nomes = mostra.map(function (x) { return esc(x.nome); }).join(' e ') + (q.length > 2 ? ' e mais ' + (q.length - 2) : '');
+    return '<div class="ln"><div class="k">' + rotulo + '</div><div class="v">' + imgs + nomes + ' · <b>' + l.v + ' ' + sufixo + '</b></div></div>';
+  }
+
   function drawGeneral() {
     var box = $('myteam');
     var list = site.times.slice().sort(function (x, y) { return x.pos - y.pos; });
-    var lider = list[0], top = (site.jogadores || []).slice().sort(function (x, y) { return y.gols - x.gols; })[0];
+    var lider = list[0];
     var html = '<div class="hd"><img src="logo-marca.svg"><div><div class="lbl">Resumo</div><div class="nm">Brasileirão agora</div></div></div>';
     html += '<div class="ln"><div class="k">Líder</div><div class="v"><img src="' + esc(lider.escudo) + '">' + esc(lider.nome) + ' · <b>' + lider.pts + ' pts</b></div></div>';
-    if (top) html += '<div class="ln"><div class="k">Artilheiro</div><div class="v"><img src="' + esc((teams[top.time] || {}).escudo) + '">' + esc(top.nome) + ' · <b>' + top.gols + ' gols</b></div></div>';
-    var gar = (site.jogadores || []).slice().sort(function (x, y) { return (y.assistencias || 0) - (x.assistencias || 0); })[0];
-    if (gar) html += '<div class="ln"><div class="k">Líder em assistências</div><div class="v"><img src="' + esc((teams[gar.time] || {}).escudo) + '">' + esc(gar.nome) + ' · <b>' + gar.assistencias + ' assist.</b></div></div>';
+    var g = lideres('gols'), a = lideres('assist');
+    html += linhaLider(g && g.quem.length > 1 ? 'Artilheiros' : 'Artilheiro', g, 'gols');
+    html += linhaLider(a && a.quem.length > 1 ? 'Líderes em assistências' : 'Líder em assistências', a, 'assist.');
     box.innerHTML = html; box.style.display = '';
   }
 
