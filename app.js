@@ -737,14 +737,6 @@
     [['g4', 'Liberta'], ['pre', 'Pré-Liberta'], ['z4', 'Z4']].forEach(([k, txt]) => {
       if (tem[k]) seg.append(el('button', { type: 'button', 'aria-pressed': String(z === k), text: txt, onclick: () => { estado.cen = k; render(); } }));
     });
-    // quadro "quem cai / quem vai": os cenários mais prováveis de resultado e o desfecho de cada um
-    const qz = D.quadros && D.quadros[{ g4: 'lib', pre: 'pre', z4: 'z4' }[z]];
-    if (qz && qz.linhas && qz.linhas.length) {
-      return el('section', null, secHead('Cenários', 'O que cada um precisa', null), seg, quadroCen({ g4: 'lib', pre: 'pre', z4: 'z4' }[z], qz, D.quadros));
-    }
-    if (z === 'z4' && D.quadro_z4 && D.quadro_z4.linhas && D.quadro_z4.linhas.length) {
-      return el('section', null, secHead('Cenários', 'O que cada um precisa', null), seg, quadroZ4(D.quadro_z4));
-    }
     const lista = el('div', { class: 'cen-lista' });
     // G4: da maior para a menor chance; Z4: da menor para a maior chance de cair
     C.filter((c) => c.zona === z).sort((a, b) => z !== 'z4' ? b.chance - a.chance : a.chance - b.chance).forEach((c) => lista.append(cartaoCenario(c)));
