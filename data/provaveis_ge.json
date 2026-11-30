@@ -1,7 +1,7 @@
 {
  "jogos": {
-  "555100": {
-   "casa": {
+  "555111": {
+   "fora": {
     "titulares": [
      [
       "Everson"
@@ -25,35 +25,128 @@
      "Maycon",
      "Reinier",
      "Alan Minda",
-     "Borbas"
+     "Borbas",
+     "Colidio",
+     "Saldivia",
+     "Tchê Tchê",
+     "Robert Renan",
+     "Paulo Henrique",
+     "David"
     ],
     "pendurados": [
-     "Alexsander",
-     "Igor Gomes",
-     "Ruan",
-     "Cissé",
-     "Pascini",
-     "Castaño",
-     "Lyanco",
-     "Natanael"
+     "Barros",
+     "Colidio",
+     "Gabriel",
+     "Marino",
+     "Robert Renan",
+     "Thiago Mendes"
+    ]
+   }
+  },
+  "555114": {
+   "casa": {
+    "titulares": [
+     [
+      "Pedro Morisco"
+     ],
+     [
+      "Tinga",
+      "Jacy",
+      "Tiago Cóser",
+      "Bruno Melo"
+     ],
+     [
+      "Thiago Santos",
+      "Nicolás Fonseca",
+      "Sebastián Gómez",
+      "Josué"
+     ],
+     [
+      "Pedro Rocha",
+      "Breno Lopes"
+     ]
+    ],
+    "url": "https://ge.globo.com/pr/futebol/brasileirao-serie-a/noticia/2026/11/29/coritiba-x-flamengo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Lucas Ronier",
+     "Rodrigo Moledo"
+    ],
+    "pendurados": [
+     "Bruno Henrique",
+     "Samuel Lino",
+     "Luiz Araújo",
+     "Vitão",
+     "Arrascaeta",
+     "Pedro.Desfalques: Alex Sandro",
+     "Léo Pereira",
+     "Plata"
+    ]
+   }
+  },
+  "555117": {
+   "fora": {
+    "titulares": [
+     [
+      "Hugo Souza"
+     ],
+     [
+      "Matheuzinho",
+      "André Ramalho",
+      "Gustavo Henrique",
+      "Fabrizio Angileri"
+     ],
+     [
+      "Breno Bidon",
+      "André",
+      "Rodrigo Garro"
+     ],
+     [
+      "Kaio César",
+      "Yuri Alberto",
+      "Matheus Bidu"
+     ]
+    ],
+    "url": "https://ge.globo.com/sp/futebol/brasileirao-serie-a/noticia/2026/11/29/corinthians-x-gremio-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Gabriel Paulista",
+     "Zakaria Labyad",
+     "Kayke",
+     "Nardoni",
+     "Noriega"
+    ],
+    "pendurados": [
+     "Caio Paulista",
+     "Diego Caito",
+     "Nardoni"
     ]
    }
   }
  },
  "diag": {
-  "hora": "2026-11-30T00:17:56+00:00",
+  "hora": "2026-11-30T00:48:23+00:00",
   "materias": [
    [
     "Atlético-MG x Vasco: onde assistir ao vivo, horário e escalações",
     {
-     "1766": 3,
-     "1780": 0
+     "1766": 3
     }
    ],
    [
-    "Escalação do Atlético-MG tem retornos contra o Vasco; protesto marca último trei",
+    "Coritiba x Flamengo: onde assistir ao vivo, horário e escalações",
     {
-     "1766": 3
+     "1783": 4
+    }
+   ],
+   [
+    "Corinthians x Grêmio: onde assistir ao vivo, horário e escalações",
+    {
+     "1779": 4
+    }
+   ],
+   [
+    "Atlético-MG x Vasco: onde assistir ao vivo, horário e escalações",
+    {
+     "1780": 0
     }
    ]
   ],
