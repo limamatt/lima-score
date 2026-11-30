@@ -664,10 +664,6 @@
           el('a', { class: 'sim-btn', href: '#simulador' }, 'E se…?', el('span', { 'aria-hidden': 'true', text: '→' })))));
     }
 
-    // a luta pra não cair: o que cada um precisa, em uma tabela
-    const naoCair = secaoNaoCair();
-    if (naoCair) app.append(naoCair);
-
     // cenários: quem ainda briga pelo G4 e contra o Z4
     if (D.cenarios && D.cenarios.length) app.append(secaoCenarios());
 
@@ -736,12 +732,57 @@
     [['g4', 'Liberta'], ['pre', 'Pré-Liberta'], ['z4', 'Z4']].forEach(([k, txt]) => {
       if (tem[k]) seg.append(el('button', { type: 'button', 'aria-pressed': String(z === k), text: txt, onclick: () => { estado.cen = k; render(); } }));
     });
+    // Z4: quadro único (vencer / empatar / perder) com o que cada um precisa
+    if (z === 'z4' && D.quadro_z4 && D.quadro_z4.linhas && D.quadro_z4.linhas.length) {
+      return el('section', null, secHead('Cenários', 'O que cada um precisa', null), seg, quadroZ4(D.quadro_z4));
+    }
     const lista = el('div', { class: 'cen-lista' });
     // G4: da maior para a menor chance; Z4: da menor para a maior chance de cair
     C.filter((c) => c.zona === z).sort((a, b) => z !== 'z4' ? b.chance - a.chance : a.chance - b.chance).forEach((c) => lista.append(cartaoCenario(c)));
     return el('section', null, secHead('Cenários', 'O que cada um precisa', null), seg, lista);
   }
   const nomeT = (id) => (T[id] ? T[id].nome : '?');
+  const siglaT = (id) => (T[id] ? T[id].sigla : '?');
+  function quadroZ4(q) {
+    const lit = (x) => {
+      if (x.o === 'empate') return el('li', null, 'empate ', el('b', { text: siglaT(x.t) }), ' x ', el('b', { text: siglaT(x.t2) }));
+      if (x.o === 'sem empate') return el('li', null, el('b', { text: siglaT(x.t) }), ' x ', el('b', { text: siglaT(x.t2) }), ' sem empate');
+      return el('li', null, el('b', { text: siglaT(x.t) }), ' ' + x.o);
+    };
+    const SEN = { ok: 'escapa', saldo: 'saldo', cai: 'cai', aberto: 'próximas rodadas' };
+    const celula = (c, span) => {
+      const at = span ? { style: 'grid-column:span 3' } : {};
+      if (c.st === 'ok') return el('div', Object.assign({ class: 'qz-c ok' }, at), el('span', { class: 'qz-ic', text: '✓' }), 'Escapa');
+      if (c.st === 'cai') return el('div', Object.assign({ class: 'qz-c cai' }, at), el('span', { class: 'qz-ic', text: '✕' }), 'Cai');
+      if (c.st === 'saldo') return el('div', Object.assign({ class: 'qz-c sd' }, at), el('span', { class: 'qz-ic', text: '=' }), 'Saldo');
+      if (c.st === 'aberto') return el('div', Object.assign({ class: 'qz-c sd' }, at), el('span', { class: 'qz-ic', text: '?' }), 'Em aberto');
+      const cab = c.alvo === 'ok' ? (c.dois_de ? 'Escapa com 2:' : 'Escapa se') : 'Cai se';
+      const blocos = [];
+      (c.conds || []).forEach((cd, k) => {
+        if (k) blocos.push(el('span', { class: 'qz-ou', text: 'ou' }));
+        blocos.push(el('ul', null, cd.map(lit)));
+      });
+      return el('div', Object.assign({ class: 'qz-c dep' }, at),
+        el('span', { class: 'qz-cab' + (c.alvo === 'cai' ? ' vm' : ''), text: cab }), blocos,
+        (c.senao || []).length ? el('span', { class: 'qz-sen' }, 'senão: ',
+          c.senao.map((x, k) => [k ? ' ou ' : '', x === 'cai' ? el('b', { class: 'vm', text: 'cai' }) : x === 'ok' ? el('b', { class: 'vd', text: 'escapa' }) : SEN[x]]).flat()) : '');
+    };
+    const grade = el('div', { class: 'qz' },
+      el('div'), el('div', { class: 'qz-h v', text: 'Vencer' }), el('div', { class: 'qz-h', text: 'Empatar' }), el('div', { class: 'qz-h d', text: 'Perder' }));
+    q.linhas.forEach((l) => {
+      grade.append(el('a', { class: 'qz-tm', href: l.jogo ? '#jogo-' + l.jogo : '#clube-' + l.time, 'aria-label': nomeT(l.time) + (l.adv ? ' x ' + nomeT(l.adv) : '') },
+        escudo(l.time), l.adv ? el('span', { class: 'qz-x', text: 'x' }) : '', l.adv ? escudo(l.adv) : ''));
+      if (l.cels.length === 1) grade.append(celula(l.cels[0], true));
+      else l.cels.forEach((c) => grade.append(celula(c)));
+    });
+    const caidos = (q.caidos || []).map(nomeT);
+    const resumo = el('p', { class: 'qz-resumo' },
+      caidos.length ? `${caidos.length > 1 ? caidos.slice(0, -1).join(', ') + ' e ' + caidos[caidos.length - 1] + ' já caíram' : caidos[0] + ' já caiu'}. ` : '',
+      el('b', { text: `Falta${q.vagas > 1 ? 'm' : ''} ${q.vagas} vaga${q.vagas > 1 ? 's' : ''} no Z4` }), ` para ${q.linhas.length} clubes.`);
+    return el('div', null, resumo, grade,
+      el('p', { class: 'qz-nota' }, el('b', { text: 'não perde' }), ' = vence ou empata. ', el('b', { text: 'saldo' }),
+        ' = empata em pontos e vitórias com outro clube e decide no saldo de gols. Conta exata com todas as combinações, inclusive confronto direto.'));
+  }
   function frasesTorcida(x) {
     const j = D.jogos.find((y) => y.id === x.jogo);
     if (!j) return null;

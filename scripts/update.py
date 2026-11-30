@@ -89,6 +89,115 @@ def enumeracao_exata(saida_times, restantes, limite=13):
     return dict(melhor=melhor, pior=pior, pior_por_ganho=pior_por_ganho, melhor_por_ganho=melhor_por_ganho)
 
 
+def quadro_z4(saida_times, restantes, limite=10):
+    """Quadro da briga contra o rebaixamento: para cada clube que ainda pode cair, o que acontece se ele
+    vencer, empatar ou perder o próximo jogo, e o que precisa acontecer nos outros jogos da rodada.
+    Conta exata: testa todas as combinações dos jogos entre clubes da briga (inclusive confronto direto).
+    Empate em pontos e vitórias = decide no saldo (não dá para saber antes)."""
+    from itertools import product, combinations
+    briga = [t["id"] for t in saida_times if "rebaixamento" not in (t.get("certeza") or {})]
+    if len(briga) < 2:
+        return None
+    salvos = sum(1 for t in saida_times if (t.get("certeza") or {}).get("rebaixamento") == 0)
+    lugares = 16 - salvos                         # quantos da briga escapam
+    caidos = [t["id"] for t in saida_times if (t.get("certeza") or {}).get("rebaixamento") == 1]
+    jogos = sorted([j for j in restantes if j["homeTeam"]["id"] in briga or j["awayTeam"]["id"] in briga],
+                   key=lambda j: j["utcDate"])
+    if len(jogos) > limite:
+        return None
+    base = {t["id"]: (t["pts"], t["v"]) for t in saida_times}
+    pares = [(j["homeTeam"]["id"], j["awayTeam"]["id"]) for j in jogos]
+    estado = {}
+    for combo in product((0, 1, 2), repeat=len(jogos)):
+        p = {i: list(base[i]) for i in briga}
+        for (h, a), r in zip(pares, combo):
+            for x, ganho, vit in ((h, (3, 1, 0)[r], r == 0), (a, (0, 1, 3)[r], r == 2)):
+                if x in p:
+                    p[x][0] += ganho; p[x][1] += vit
+        st = {}
+        for i in briga:
+            k = tuple(p[i])
+            acima = sum(1 for o in briga if tuple(p[o]) > k)
+            emp = sum(1 for o in briga if o != i and tuple(p[o]) == k)
+            st[i] = "ok" if acima + emp + 1 <= lugares else "cai" if acima + 1 > lugares else "saldo"
+        estado[combo] = st
+    SUBS = [frozenset(x) for n in (1, 2) for x in combinations(range(3), n)]
+
+    def literal(m, sub):
+        h, a = pares[m]
+        if sub == {0}: return dict(t=h, o="vence")
+        if sub == {2}: return dict(t=a, o="vence")
+        if sub == {0, 1}: return dict(t=h, o="não perde")
+        if sub == {1, 2}: return dict(t=a, o="não perde")
+        if sub == {1}: return dict(t=h, t2=a, o="empate")
+        return dict(t=h, t2=a, o="sem empate")
+
+    def cobrir(alvo, univ):
+        n = len(next(iter(univ)))
+        cubos = []
+        for cb in product(*([SUBS + [None]] * n)):
+            cel = [c for c in univ if all(cb[k] is None or c[k] in cb[k] for k in range(n))]
+            if cel and all(univ[c] == alvo for c in cel):
+                cubos.append((cb, set(cel)))
+        resto, saida = {c for c, o in univ.items() if o == alvo}, []
+        while resto:
+            cb, cel = max(cubos, key=lambda x: (len(x[1] & resto), -sum(v is not None for v in x[0])))
+            saida.append(cb); resto -= cel
+        return saida
+
+    def celula(i, filtro, rodada_m):
+        sub = {c: o[i] for c, o in estado.items() if filtro(c)}
+        # outros jogos da mesma rodada decidem; os das rodadas seguintes ficam em aberto
+        univ = {}
+        for c, o in sub.items():
+            chave = tuple(c[m] for m in rodada_m)
+            univ.setdefault(chave, set()).add(o)
+        univ = {k: (next(iter(v)) if len(v) == 1 else "aberto") for k, v in univ.items()}
+        # só os jogos que mudam alguma coisa
+        rel = [n for n in range(len(rodada_m)) if any(univ[c] != univ[c[:n] + (x,) + c[n + 1:]] for c in univ for x in range(3))]
+        u2 = {}
+        for c, o in univ.items():
+            u2[tuple(c[n] for n in rel)] = o
+        vals = set(u2.values())
+        if len(vals) == 1:
+            return dict(st=vals.pop())
+        alvo = "ok" if "ok" in vals else "cai" if "cai" in vals else None
+        if not alvo:
+            return dict(st="aberto")
+        cubos = cobrir(alvo, u2)
+        conds = [[literal(rodada_m[rel[n]], cb[n]) for n in range(len(rel)) if cb[n] is not None] for cb in cubos]
+        senao = sorted({o for o in u2.values() if o != alvo}, key=["ok", "saldo", "cai", "aberto"].index)
+        cel = dict(st="dep", alvo=alvo, conds=conds, senao=senao)
+        # "2 destes 3": três condições simples, e quaisquer duas bastam
+        lits = []
+        for cd in conds:
+            for x in cd:
+                if x not in lits:
+                    lits.append(x)
+        if len(lits) == 3 and len(conds) == 3 and all(len(cd) == 2 for cd in conds):
+            cel["conds"], cel["dois_de"] = [lits], 3
+        return cel
+
+    linhas = []
+    for i in sorted(briga, key=lambda x: (-base[x][0], -base[x][1])):
+        meus = [m for m, pr in enumerate(pares) if i in pr]
+        if meus:
+            k = meus[0]
+            rod = jogos[k]["matchday"]
+            rodada_m = [m for m in range(len(jogos)) if m != k and jogos[m]["matchday"] == rod]
+            casa = pares[k][0] == i
+            adv = pares[k][1] if casa else pares[k][0]
+            res = (0, 1, 2) if casa else (2, 1, 0)
+            cels = [celula(i, lambda c, r=r: c[k] == r, rodada_m) for r in res]
+            linhas.append(dict(time=i, adv=adv, casa=casa, jogo=jogos[k]["id"], rodada=rod, cels=cels))
+        else:
+            rod = min((j["matchday"] for j in jogos), default=None)
+            rodada_m = [m for m in range(len(jogos)) if jogos[m]["matchday"] == rod]
+            linhas.append(dict(time=i, adv=None, cels=[celula(i, lambda c: True, rodada_m)]))
+    return dict(caidos=caidos, vagas=len(briga) - lugares, linhas=linhas,
+                rodada=min((j["matchday"] for j in jogos), default=None))
+
+
 def certezas_matematicas(saida_times, restantes, vagas, exato=None):
     """100% e 0% só quando é matematicamente certo. Se a simulação deu 100% (ou 0%) mas ainda existe
     alguma combinação de resultados que muda isso, mostra 99,99% (ou 0,01%).
@@ -1162,6 +1271,11 @@ def main():
             for v in x:
                 _sem_certeza(v)
     _sem_certeza(cenarios)
+    try:
+        quadro = quadro_z4(saida_times, restantes)
+    except Exception as e:
+        print(f"Quadro do Z4 falhou: {e.__class__.__name__}: {e}")
+        quadro = None
 
     # canais de transmissão (preenchidos em data/transmissoes.json)
     arq_canais = ROOT / "data" / "transmissoes.json"
@@ -1365,7 +1479,7 @@ def main():
         temporada=dict(inicio=temporada["startDate"], fim=temporada["endDate"],
                        rodada_atual=temporada.get("currentMatchday")),
         simulacoes=N_SIM, times=saida_times, jogos=saida_jogos, jogadores=saida_jogadores,
-        arbitragem=arbitragem, cenarios=cenarios, vagas=vagas,
+        arbitragem=arbitragem, cenarios=cenarios, quadro_z4=quadro, vagas=vagas,
     )
 
     # só grava (e muda a data) se algum número mudou
