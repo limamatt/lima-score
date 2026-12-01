@@ -724,3 +724,19 @@ a.team.sigla{gap:.35rem;flex-direction:row!important;flex-wrap:nowrap;align-item
 .qc-sd small{display:block;font-size:.6rem;opacity:.85}
 .qc-aviso{font-size:.74rem;line-height:1.4;color:var(--muted);margin:.4rem .1rem 0;padding:.5rem .6rem;border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:0 6px 6px 0;max-width:640px}
 .qc-aviso b{color:var(--fg)}
+
+/* Jogadores › Clubes: destaques do elenco e ordenação */
+.dq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.45rem}
+.dq-t{display:flex;flex-direction:column;gap:.1rem;padding:.5rem .6rem;border:1px solid var(--line);border-radius:10px;background:var(--surface-2,var(--surface));color:inherit;text-decoration:none}
+.dq-t small{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.dq-t b{font-size:.92rem;line-height:1.15}.dq-t span{font-size:.8rem;color:var(--good);font-weight:700}
+.jg-ord-l{display:flex;align-items:center;gap:.5rem;margin:0 0 .7rem;font-size:.85rem;color:var(--muted)}
+.jg-ord{font:inherit;font-weight:700;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem}
+.jg-tbl th.ord,.jg-tbl td.ord{color:var(--good);font-weight:800}
+.jg-tbl td.pos-ab{font-family:var(--display);font-weight:700;font-size:.78rem;color:var(--muted);text-align:center}
+
+/* Rodadas (siglas): escudo e sigla lado a lado, colados no placar */
+.game-row.curto .team,.game-row.curto .team:first-child{flex-direction:row!important;justify-content:flex-end!important;gap:.45rem;text-align:left}
+.game-row.curto .team:last-child{flex-direction:row-reverse!important;justify-content:flex-end!important;text-align:right}
+.game-row.curto .team span{font-family:var(--display);font-weight:800;font-size:1.1rem;letter-spacing:.03em;width:2.9rem;flex:none;text-align:center}
+.game-row.curto .crest.md{width:30px;height:30px}

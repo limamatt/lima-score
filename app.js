@@ -183,7 +183,7 @@
       'aria-label': `${T[j.casa] ? T[j.casa].nome : ''} x ${T[j.fora] ? T[j.fora].nome : ''}: ver detalhes do jogo`,
       onclick: (e) => { if (!e.target.closest('a')) location.hash = '#jogo-' + j.id; },
       onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) location.hash = '#jogo-' + j.id; } }, top,
-      el('div', { class: 'game-row' }, timeCartao(j.casa), placar, timeCartao(j.fora)));
+      el('div', { class: 'game-row' + (opts.curto ? ' curto' : '') }, timeCartao(j.casa), placar, timeCartao(j.fora)));
     // vídeos dos gols: só na página da partida
     if (encerrado(j) && j.video) {
       card.append(el('a', { class: 'btn-video', href: 'https://www.youtube.com/watch?v=' + encodeURIComponent(j.video), target: '_blank', rel: 'noopener' },
@@ -1063,6 +1063,21 @@
   // grupos da lista do elenco; quem não tem posição informada fica com os atacantes
   const GRUPO_POS = (pos) => /goleiro/i.test(pos || '') ? 0 : /zagueiro|lateral|ala|defensor/i.test(pos || '') ? 1 : /meia|volante|meio/i.test(pos || '') ? 2 : 3;
   const NOME_GRUPO = ['Goleiros', 'Defensores', 'Meio-campistas', 'Atacantes'];
+  // as 7 funções (robô) e o lado do campo de laterais e pontas
+  const FUNCOES7 = [['goleiro', 'Goleiros'], ['zagueiro', 'Zagueiros'], ['lateral', 'Laterais'], ['volante', 'Volantes'], ['meia', 'Meias'], ['ponta', 'Pontas'], ['centroavante', 'Centroavantes'], ['outros', 'Outros (poucos minutos)']];
+  const funcao7 = (y) => (y.pos ? FUNCAO(y.pos) : 'outros');
+  const posAbrev = (y) => {
+    const f = funcao7(y);
+    if (f === 'lateral') return y.lado === 'E' ? 'LE' : y.lado === 'D' ? 'LD' : 'LAT';
+    if (f === 'ponta') return y.lado === 'E' ? 'PE' : y.lado === 'D' ? 'PD' : 'PON';
+    return { goleiro: 'GOL', zagueiro: 'ZAG', volante: 'VOL', meia: 'MEI', centroavante: 'CA' }[f] || '–';
+  };
+  const posNome = (y) => {
+    const f = funcao7(y);
+    if (f === 'lateral') return y.lado === 'E' ? 'Lateral-esquerdo' : y.lado === 'D' ? 'Lateral-direito' : 'Lateral';
+    if (f === 'ponta') return y.lado === 'E' ? 'Ponta-esquerda' : y.lado === 'D' ? 'Ponta-direita' : 'Ponta';
+    return { goleiro: 'Goleiro', zagueiro: 'Zagueiro', volante: 'Volante', meia: 'Meia', centroavante: 'Centroavante' }[f];
+  };
   // função para o scout (mais detalhada que o grupo)
   const FUNCAO = (pos) => /goleiro/i.test(pos || '') ? 'goleiro' : /zagueiro|defensor/i.test(pos || '') ? 'zagueiro'
     : /lateral|ala/i.test(pos || '') ? 'lateral' : /volante|meio-campista/i.test(pos || '') ? 'volante' : /meia/i.test(pos || '') ? 'meia'
@@ -1198,9 +1213,9 @@
     const P_ = (re) => (y) => re.test(y.pos || '');
     const vagas = [
       ['Goleiro', melhores(P_(/goleiro/i), 1)],
-      ['Lateral-direito', melhores(P_(/lateral-direito|ala direit/i), 1)],
+      ['Lateral-direito', melhores((y) => FUNCAO(y.pos) === 'lateral' && (y.lado === 'D' || /direit/i.test(y.pos)), 1)],
       ['Zagueiros', melhores(P_(/zagueiro/i), 2)],
-      ['Lateral-esquerdo', melhores(P_(/lateral-esquerdo|ala esquerd/i), 1)],
+      ['Lateral-esquerdo', melhores((y) => FUNCAO(y.pos) === 'lateral' && (y.lado === 'E' || /esquerd/i.test(y.pos)), 1)],
       ['Volante', melhores((y) => FUNCAO(y.pos) === 'volante', 1)],
       ['Meias', melhores((y) => FUNCAO(y.pos) === 'meia', 2)],
       ['Pontas', melhores((y) => FUNCAO(y.pos) === 'ponta', 2)],
@@ -1277,35 +1292,78 @@
     const t = T[cid];
     app.append(el('div', { class: 'arb-clube', style: 'margin-bottom:.8rem' }, escudo(cid, 'md'), el('div', null, el('b', { text: t ? t.nome : '' }),
       el('div', { class: 'small', text: `${elenco.length} jogadores usados na temporada` }))));
-    let grupoAtual = -1, tb = null;
-    const blocos = el('div', { class: 'jg-blocos' });
-    elenco.forEach((x) => {
-      const g = GRUPO_POS(x.pos);
-      if (g !== grupoAtual) {
-        grupoAtual = g;
-        tb = el('tbody');
-        const goleiro = g === 0;
-        blocos.append(el('div', { class: 'card' }, el('div', { class: 'eyebrow pad', style: 'padding-bottom:0', text: NOME_GRUPO[g] }),
-          el('div', { class: 'tbl-wrap' }, el('table', { class: 'jg-tbl' },
-            el('thead', null, el('tr', null, el('th', { class: 'l sticky-col', text: 'Jogador' }), el('th', { text: 'J', title: 'Jogos' }), el('th', { text: 'Tit', title: 'Titular' }),
-              goleiro ? el('th', { text: 'Def', title: 'Defesas' }) : el('th', { text: 'G', title: 'Gols' }),
-              goleiro ? el('th', { text: 'GS', title: 'Gols sofridos' }) : el('th', { text: 'A', title: 'Assistências' }),
-              goleiro ? el('th', { text: 'SG', title: 'Jogos sem sofrer gol' }) : el('th', { text: 'Chutes', title: 'Finalizações' }),
-              goleiro ? null : el('th', { text: 'No gol', title: 'Chutes no gol' }),
-              el('th', { title: 'Amarelos' }, el('i', { class: 'cart am', 'aria-label': 'Amarelos' })), el('th', { title: 'Vermelhos' }, el('i', { class: 'cart vm', 'aria-label': 'Vermelhos' })))),
-            tb))));
-      }
-      const goleiro = g === 0;
-      tb.append(el('tr', { class: 'clicavel', onclick: () => { location.hash = '#jogador-' + x.id; } },
-        el('td', { class: 'l sticky-col' }, el('a', { class: 'jg-nome', href: '#jogador-' + x.id, text: x.nome })),
-        el('td', { class: 'num', text: x.jogos }), el('td', { class: 'num', text: x.titular || 0 }),
-        el('td', { class: 'num', text: goleiro ? (x.defesas || 0) : x.gols }), el('td', { class: 'num', text: goleiro ? (x.gols_sofridos || 0) : x.assist }),
-        el('td', { class: 'num', text: goleiro ? (x.sem_sofrer || 0) : (x.chutes || 0) }),
-        goleiro ? null : el('td', { class: 'num', text: x.no_alvo || 0 }),
-        el('td', { class: 'num', text: x.amarelos || 0 }), el('td', { class: 'num', text: x.vermelhos || 0 })));
+
+    // destaques do elenco: quem lidera cada número
+    const pctP = (y) => (y.passes ? (y.passes_certos || 0) / y.passes : 0);
+    const cart = (y) => (y.amarelos || 0) + (y.vermelhos || 0);
+    const DESTAQUES = [
+      ['Artilheiro', (y) => y.gols || 0, (v) => `${v} gol${v === 1 ? '' : 's'}`],
+      ['Garçom', (y) => y.assist || 0, (v) => `${v} assist.`],
+      ['Melhor nota', (y) => ((y.nota_jogos || 0) >= 5 ? y.nota || 0 : 0), (v) => n2f(v)],
+      ['Mais passes', (y) => y.passes || 0, (v) => `${v.toLocaleString('pt-BR')} passes`],
+      ['Melhor % de passe', (y) => ((y.passes || 0) >= 300 ? pctP(y) : 0), (v) => (100 * v).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'],
+      ['Mais desarmes', (y) => y.desarmes || 0, (v) => `${v} desarmes`],
+      ['Mais finalizações', (y) => y.chutes || 0, (v) => `${v} chutes`],
+      ['Mais faltas', (y) => y.faltas || 0, (v) => `${v} faltas`],
+      ['Mais cartões', cart, (v, y) => `${y.amarelos || 0} 🟨 ${y.vermelhos || 0} 🟥`],
+    ];
+    const dq = el('div', { class: 'dq-grid' });
+    DESTAQUES.forEach(([rot, f, fmt]) => {
+      const max = Math.max(...elenco.map(f));
+      if (!(max > 0)) return;
+      const lid = elenco.filter((y) => f(y) === max).sort((a, b) => (a.minutos || 0) - (b.minutos || 0));
+      dq.append(el('a', { class: 'dq-t', href: '#jogador-' + lid[0].id },
+        el('small', { text: rot }),
+        el('b', { text: lid[0].nome + (lid.length > 1 ? ` e mais ${lid.length - 1}` : '') }),
+        el('span', { text: fmt(max, lid[0]) })));
     });
+    if (dq.children.length) app.append(el('div', { class: 'card pad', style: 'margin-bottom:.8rem' }, el('div', { class: 'eyebrow', style: 'margin-bottom:.5rem', text: 'Destaques do elenco' }), dq));
+
+    // ordenar a lista
+    const COLS = [
+      ['pos', 'Pos.', null],
+      ['jogos', 'J', (y) => y.jogos || 0],
+      ['minutos', 'Min', (y) => y.minutos || 0],
+      ['gols', 'G', (y) => y.gols || 0],
+      ['assist', 'A', (y) => y.assist || 0],
+      ['nota', 'Nota', (y) => y.nota || 0, (v) => (v ? n2f(v) : '–')],
+      ['chutes', 'Chutes', (y) => y.chutes || 0],
+      ['passes', 'Passes', (y) => y.passes || 0],
+      ['pctpasse', '% passe', (y) => ((y.passes || 0) >= 50 ? pctP(y) : 0), (v) => (v ? Math.round(100 * v) + '%' : '–')],
+      ['desarmes', 'Desarmes', (y) => y.desarmes || 0],
+      ['faltas', 'Faltas', (y) => y.faltas || 0],
+      ['amarelos', '🟨', (y) => y.amarelos || 0],
+      ['vermelhos', '🟥', (y) => y.vermelhos || 0],
+    ];
+    const ord = estado.jogOrdem || 'pos';
+    const sel = el('select', { class: 'jg-ord', 'aria-label': 'Ordenar por', onchange: (e) => { estado.jogOrdem = e.target.value; render(); } },
+      COLS.map(([k, rot]) => el('option', { value: k, selected: k === ord ? '' : null, text: k === 'pos' ? 'Posição' : { J: 'Jogos', Min: 'Minutos', G: 'Gols', A: 'Assistências', '🟨': 'Cartões amarelos', '🟥': 'Cartões vermelhos' }[rot] || rot })));
+    app.append(el('label', { class: 'jg-ord-l' }, el('span', { text: 'Ordenar por' }), sel));
+
+    const tabela = (lista, titulo) => {
+      const tb = el('tbody');
+      lista.forEach((x) => tb.append(el('tr', { class: 'clicavel', onclick: () => { location.hash = '#jogador-' + x.id; } },
+        el('td', { class: 'l sticky-col' }, el('a', { class: 'jg-nome', href: '#jogador-' + x.id, text: x.nome })),
+        COLS.map(([k, , f, fmt]) => k === 'pos' ? el('td', { class: 'pos-ab', text: posAbrev(x) })
+          : el('td', { class: 'num' + (k === ord ? ' ord' : ''), text: fmt ? fmt(f(x)) : String(f(x)) })))));
+      return el('div', { class: 'card' }, titulo ? el('div', { class: 'eyebrow pad', style: 'padding-bottom:0', text: titulo }) : null,
+        el('div', { class: 'tbl-wrap' }, el('table', { class: 'jg-tbl' },
+          el('thead', null, el('tr', null, el('th', { class: 'l sticky-col', text: 'Jogador' }),
+            COLS.map(([k, rot]) => el('th', { class: k === ord ? 'ord' : null, style: 'cursor:pointer', title: 'Ordenar', onclick: () => { estado.jogOrdem = k; render(); }, text: rot })))),
+          tb)));
+    };
+    const blocos = el('div', { class: 'jg-blocos' });
+    if (ord === 'pos') {
+      FUNCOES7.forEach(([fn, titulo]) => {
+        const g = elenco.filter((y) => funcao7(y) === fn).sort((a, b) => (b.minutos || 0) - (a.minutos || 0) || b.jogos - a.jogos);
+        if (g.length) blocos.append(tabela(g, titulo));
+      });
+    } else {
+      const f = COLS.find((c) => c[0] === ord)[2];
+      blocos.append(tabela(elenco.slice().sort((a, b) => f(b) - f(a) || (a.minutos || 0) - (b.minutos || 0)), null));
+    }
     app.append(blocos);
-    app.append(el('p', { class: 'small', text: 'Toque no jogador para ver a ficha completa.' }));
+    app.append(el('p', { class: 'small', text: 'Toque no nome da coluna para ordenar. Toque no jogador para ver a ficha completa. Passes e desarmes: ESPN.' }));
   }
 
   function telaJogador(app, pid) {
@@ -1320,7 +1378,7 @@
     app.append(el('header', { class: 'card jg-ficha' },
       el('div', { class: 'dq-av' }, el('span', { text: iniciais }), escudo(x.clube, 'md')),
       el('div', null, el('h1', { class: 'jg-h1', text: x.nome }),
-        el('div', { class: 'small' }, el('a', { href: '#clube-' + x.clube, text: t ? t.nome : '' }), x.pos ? ` · ${x.pos}` : '', x.camisa ? ` · camisa ${x.camisa}` : ''))));
+        el('div', { class: 'small' }, el('a', { href: '#clube-' + x.clube, text: t ? t.nome : '' }), x.pos ? ` · ${posNome(x)}` : '', x.camisa ? ` · camisa ${x.camisa}` : ''))));
     // ranking entre todos os jogadores do campeonato
     const todos = P.jogadores || [];
     const pos = (campo) => { const v = x[campo] || 0; if (!v) return null; return 1 + todos.filter((y) => (y[campo] || 0) > v).length; };
@@ -1365,6 +1423,18 @@
         tile('Passes para finalização', x.chances || 0, `${p90(x.chances)} por 90 min`, 'chances'),
         tile('xA estimado', dec(x.xa, 2), 'xG dos chutes que ele deu o passe', 'xa'),
         tile('Assistências − xA', x.xa != null ? sinal((x.assist || 0) - (x.xa || 0)) : '–', null, null)]));
+    }
+    if (x.passes) {
+      grupos.push(grupo('Passes e defesa', [tile('Passes', x.passes.toLocaleString('pt-BR'), `${p90(x.passes)} por 90 min`, 'passes'),
+        tile('% de passes certos', pctTxt2(x.passes_certos || 0, x.passes), `${(x.passes_certos || 0).toLocaleString('pt-BR')} certos`, null),
+        tile('Passes decisivos', x.passes_chave || 0, 'que viraram finalização', 'passes_chave'),
+        tile('Lançamentos certos', x.lancamentos ? pctTxt2(x.lancamentos_certos || 0, x.lancamentos) : '–', x.lancamentos ? `${x.lancamentos_certos || 0} de ${x.lancamentos}` : null, null),
+        tile('Cruzamentos certos', x.cruzamentos ? pctTxt2(x.cruzamentos_certos || 0, x.cruzamentos) : '–', x.cruzamentos ? `${x.cruzamentos_certos || 0} de ${x.cruzamentos}` : null, null),
+        tile('Dribles certos', x.dribles || 0, x.dribles_tentados ? `${pctTxt2(x.dribles || 0, x.dribles_tentados)} das tentativas` : null, 'dribles'),
+        tile('Desarmes', x.desarmes || 0, `${p90(x.desarmes)} por 90 min`, 'desarmes'),
+        tile('Interceptações', x.interceptacoes || 0, `${p90(x.interceptacoes)} por 90 min`, 'interceptacoes'),
+        tile('Recuperações de bola', x.recuperacoes || 0, `${p90(x.recuperacoes)} por 90 min`, 'recuperacoes'),
+        tile('Duelos ganhos', x.duelos ? pctTxt2(x.duelos_ganhos || 0, x.duelos) : '–', x.duelos ? `${x.duelos_ganhos || 0} de ${x.duelos}` : null, null)]));
     }
     grupos.push(grupo('Duelos e disciplina', [tile('Faltas sofridas', x.sofridas || 0, `${p90(x.sofridas)} por 90 min`, 'sofridas'),
       tile('Faltas cometidas', x.faltas || 0, `${p90(x.faltas)} por 90 min`, null),

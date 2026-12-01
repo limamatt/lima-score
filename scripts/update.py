@@ -665,6 +665,54 @@ def _sem_acento(n):
     return unicodedata.normalize("NFKD", n or "").encode("ascii", "ignore").decode().lower().strip()
 
 
+def classe_posicao(nome_espn, formacao, linha):
+    """Posição de verdade naquele jogo, em 7 funções, a partir da posição da ESPN e do esquema tático.
+    A ESPN muda o nome conforme o esquema: no 4-2-3-1, 'Left/Right Midfielder' são os dois volantes;
+    no 3-4-2-1, são os alas; no 4-3-3, os meias. `linha` = posições de todos os titulares do time."""
+    n = (nome_espn or "").lower().strip()
+    f = formacao or ""
+    tres_atras = f.startswith("3-")
+    tem = lambda x: x in linha
+    lado = "E" if "left" in n else "D" if "right" in n else None
+    if not n or "substitut" in n:
+        return None, None
+    if "goalkeeper" in n:
+        return "Goleiro", None
+    if n in ("left back", "right back", "left wing back", "right wing back"):
+        return "Lateral", lado
+    if "sweeper" in n or n == "defensive midfielder":
+        return "Volante", None
+    if "defender" in n:
+        return "Zagueiro", None
+    if n == "center midfielder":
+        return ("Meia" if tem("sweeper") or tem("defensive midfielder") else "Volante"), None
+    if n in ("center left midfielder", "center right midfielder"):
+        return ("Meia" if tem("defensive midfielder") or tem("sweeper") or tem("center midfielder") else "Volante"), None
+    if n in ("left midfielder", "right midfielder"):
+        if f.startswith("4-2-3-1"):
+            return "Volante", None
+        if tres_atras:
+            return "Lateral", lado
+        if f in ("4-1-4-1", "4-5-1", "5-4-1"):
+            return "Ponta", lado
+        return "Meia", None
+    if n in ("attacking midfielder left", "attacking midfielder right"):
+        return ("Ponta", lado) if tem("attacking midfielder") else ("Meia", None)
+    if "attacking midfielder" in n or n == "midfielder":
+        return "Meia", None
+    if n in ("left forward", "right forward"):
+        return "Ponta", lado
+    if n in ("center left forward", "center right forward"):
+        if tem("forward"):
+            return ("Ponta", lado) if f.startswith("3-4-3") else ("Meia", None)
+        return "Centroavante", None
+    if n == "rear center forward":
+        return "Meia", None
+    if "forward" in n or "striker" in n:
+        return "Centroavante", None
+    return None, None
+
+
 def montar_jogadores(saida_jogos):
     """Números de cada jogador na temporada, somando jogo a jogo as escalações da ESPN
     (data/escalacoes.json). Grava data/jogadores.json, lido pela aba Jogadores."""
@@ -856,17 +904,81 @@ def montar_jogadores(saida_jogos):
                     achou = [notas[0][1]]
             if len(achou) == 1:
                 usados.add(id(achou[0]))
+                r["_pos_cartola"] = achou[0].get("pos")
                 r["assist"] = int(achou[0].get("A") or 0)
                 r["assist_fonte"] = "cartola"
     except FileNotFoundError:
         pass
     except Exception as e:
         print(f"Assistências do Cartola: {e.__class__.__name__}: {e}")
+    # posição de verdade: a mais frequente como titular, lendo o esquema de cada jogo
+    try:
+        est_jogos = json.loads((ROOT / "data" / "estatisticas.json").read_text(encoding="utf-8")).get("jogos", {})
+    except Exception:
+        est_jogos = {}
+    for jid, lados in esc.items():
+        if (por_id.get(jid) or {}).get("status") != "FINISHED":
+            continue
+        for lado in ("casa", "fora"):
+            tit = [p for p in lados.get(lado) or [] if p.get("titular")]
+            form = (((est_jogos.get(jid) or {}).get("escalacao") or {}).get(lado) or {}).get("formacao")
+            linha = {(p.get("pos_espn") or "").lower() for p in tit}
+            for p in tit:
+                r = jog.get(p["id"])
+                cls, ld = classe_posicao(p.get("pos_espn"), form, linha)
+                if r is None or not cls:
+                    continue
+                r.setdefault("_cls", {})
+                r["_cls"][cls] = r["_cls"].get(cls, 0) + 1
+                if ld:
+                    r.setdefault("_lado", {})
+                    r["_lado"][ld] = r["_lado"].get(ld, 0) + 1
+    POS_CARTOLA = {1: "Goleiro", 2: "Lateral", 3: "Zagueiro", 4: "Meia", 5: "Centroavante"}
+    GENERICA = {"Goleiro": "Goleiro", "Zagueiro": "Zagueiro", "Defensor": "Zagueiro", "Lateral-direito": "Lateral",
+                "Lateral-esquerdo": "Lateral", "Ala": "Lateral", "Volante": "Volante", "Meio-campista": "Meia", "Meia": "Meia",
+                "Ponta": "Ponta", "Atacante": "Centroavante"}
+    for r in jog.values():
+        cls = r.pop("_cls", None)
+        lado = r.pop("_lado", None)
+        pc = r.pop("_pos_cartola", None)
+        antiga = max(r["pos"], key=r["pos"].get) if r["pos"] else None
+        if cls:
+            r["funcao"] = max(cls, key=lambda k: (cls[k], k))
+        elif pc in POS_CARTOLA:
+            r["funcao"] = POS_CARTOLA[pc]
+        elif antiga in GENERICA:
+            r["funcao"] = GENERICA[antiga]
+        if lado and r.get("funcao") in ("Lateral", "Ponta"):
+            r["lado"] = max(lado, key=lado.get)
+        elif r.get("funcao") == "Lateral" and antiga in ("Lateral-direito", "Lateral-esquerdo"):
+            r["lado"] = "D" if antiga.endswith("direito") else "E"
+    # passes, desarmes, duelos etc. (ESPN, jogo a jogo: data/detalhes.json)
+    DET = {"pt": "passes", "pc": "passes_certos", "ds": "desarmes", "dsc": "desarmes_certos", "it": "interceptacoes",
+           "rb": "recuperacoes", "dw": "duelos_ganhos", "du": "duelos", "cz": "cruzamentos", "czc": "cruzamentos_certos",
+           "lb": "lancamentos", "lbc": "lancamentos_certos", "kp": "passes_chave", "to": "toques", "co": "cortes",
+           "drc": "dribles", "dr": "dribles_tentados", "aw": "aereos_ganhos", "gc": "chances_claras"}
+    try:
+        det = json.loads((ROOT / "data" / "detalhes.json").read_text(encoding="utf-8")).get("jogos", {})
+        for jid, ps in det.items():
+            if (por_id.get(jid) or {}).get("status") != "FINISHED":
+                continue
+            for aid, st in ps.items():
+                r = jog.get(aid)
+                if not r:
+                    continue
+                r["det_jogos"] = r.get("det_jogos", 0) + 1
+                for k, v in st.items():
+                    if k in DET:
+                        r[DET[k]] = r.get(DET[k], 0) + v
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        print(f"Detalhes dos jogadores: {e.__class__.__name__}: {e}")
     saida = []
     for r in jog.values():
         if r.get("nota_jogos"):
             r["nota"] = round(r.pop("nota_soma") / r["nota_jogos"], 2)
-        r["pos"] = max(r["pos"], key=r["pos"].get) if r["pos"] else None
+        r["pos"] = r.pop("funcao", None) or (max(r["pos"], key=r["pos"].get) if r["pos"] else None)
         r["ultimos"] = r["ultimos"][-5:]
         saida.append({k: v for k, v in r.items() if v not in (0, None) or k in ("jogos", "gols", "assist", "titular")})
     saida.sort(key=lambda r: (r["clube"], -r["jogos"], r["nome"] or ""))

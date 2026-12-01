@@ -47,7 +47,8 @@ def main():
     for a in mercado.get("atletas") or []:
         sc = a.get("scout") or {}
         atletas[str(a["atleta_id"])] = dict(apelido=a.get("apelido"), nome=a.get("nome"), clube=clubes.get(str(a.get("clube_id"))),
-                                            A=sc.get("A", 0), G=sc.get("G", 0), jogos=a.get("jogos_num", 0), ate=a.get("rodada_id"))
+                                            A=sc.get("A", 0), G=sc.get("G", 0), jogos=a.get("jogos_num", 0), ate=a.get("rodada_id"),
+                                            pos=a.get("posicao_id"))
     # rodada em andamento (mercado fechado): soma o parcial dela
     if status.get("status_mercado") == 2:
         try:
