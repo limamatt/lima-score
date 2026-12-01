@@ -1,5 +1,57 @@
 {
  "jogos": {
+  "555110": {
+   "fora": {
+    "titulares": [
+     [
+      "Rafael"
+     ],
+     [
+      "Newton",
+      "Isac",
+      "Osorio"
+     ],
+     [
+      "Pedro Lima",
+      "Pablo Maia",
+      "Djhordney",
+      "Iago"
+     ],
+     [
+      "Lucca",
+      "Artur",
+      "Ryan Francisco"
+     ]
+    ],
+    "url": "https://ge.globo.com/futebol/times/sao-paulo/noticia/2026/12/01/escalacao-sao-paulo-viaja-sem-seis-titulares-para-enfrentar-o-athletico-pr.ghtml"
+   }
+  },
+  "555116": {
+   "casa": {
+    "titulares": [
+     [
+      "Marcelo Lomba"
+     ],
+     [
+      "Bruno Fuchs",
+      "Koné",
+      "Benedetti"
+     ],
+     [
+      "Khellven",
+      "Emiliano Martínez",
+      "Luis Pacheco",
+      "Felipe Anderson"
+     ],
+     [
+      "Larson",
+      "Fabiano",
+      "Heittor"
+     ]
+    ],
+    "url": "https://ge.globo.com/futebol/times/palmeiras/noticia/2026/12/01/escalacao-as-vesperas-de-final-palmeiras-prepara-time-alternativo-para-despedida-do-brasileirao.ghtml"
+   }
+  },
   "555111": {
    "fora": {
     "titulares": [
@@ -123,33 +175,53 @@
   }
  },
  "diag": {
-  "hora": "2026-11-30T01:38:44+00:00",
+  "hora": "2026-12-01T22:50:17+00:00",
   "materias": [
    [
-    "Atlético-MG x Vasco: onde assistir ao vivo, horário e escalações",
+    "Escalação: São Paulo viaja sem seis titulares para enfrentar o Athletico-PR",
     {
-     "1766": 3
+     "1776": 4
     }
    ],
    [
-    "Coritiba x Flamengo: onde assistir ao vivo, horário e escalações",
+    "Escalação do Atlético-MG: sem Cassierra, time viaja para último compromisso do a",
+    {}
+   ],
+   [
+    "Escalação do Fluminense: Marcão treina dois times e deve optar por reservas",
+    {}
+   ],
+   [
+    "Escalação: às vésperas de final, Palmeiras prepara time alternativo para despedi",
     {
-     "1783": 4
+     "1769": 4
     }
    ],
    [
-    "Corinthians x Grêmio: onde assistir ao vivo, horário e escalações",
-    {
-     "1779": 4
-    }
-   ],
-   [
-    "Atlético-MG x Vasco: onde assistir ao vivo, horário e escalações",
-    {
-     "1780": 0
-    }
+    "Escalação: Corinthians faz último treino do ano com cinco desfalques além dos le",
+    {}
    ]
   ],
-  "amostra": []
+  "amostra": [
+   [
+    "Escalação do Atlético-MG: sem Cassierra, time viaja para último compromisso do a",
+    [
+     "O Atlético-MG vai a campo com força total para enfrentar o Bahia nesta quarta-feira, às 21h30, na Fonte Nova, pela última rodada do Campeonato Brasileiro. O tim",
+     "O Atlético segue com três desfalques no departamento médico: Maycon (lesão muscular na região anterior da coxa esquerda), Reinier (lesão na coxa esquerda), Alan",
+     "A outra baixa é o atacante Cassierra. Diante do Vasco, ele ficou fora do banco de reservas porque relatou ao departamento de futebol do Atlético ameaças de mort",
+     "O lateral-direito Preciado e o atacante Dudu não foram relacionados por opção da comissão técnica.",
+     "Provável escalação do Atlético: Everson; Natanael, Ruan, Vitão e Lodi; Alan Franco, Castaño e Fred; Bernard, Cuello e Borbas"
+    ]
+   ],
+   [
+    "Escalação do Fluminense: Marcão treina dois times e deve optar por reservas",
+    [
+     "O Fluminense encerra a temporada 2026 nesta quarta-feira, às 21h30 (de Brasília), contra o Bragantino, no Estádio Cícero de Souza Marques. O técnico Marcão deve",
+     "O Fluminense tem quatro desfalques para a partida: o lateral-direito Samuel Xavier, o meia Lucho Acosta e os atacantes Riquelme e Castillo. Todos cumprem suspen",
+     "Marcão optou por poupar alguns dos jogadores mais experientes, como o goleiro Fábio e o zagueiro Thiago Silva e Hulk, que sequer viajaram com o elenco. Sendo as",
+     "Escalação provável: Vitor Eudes, Júlio Fidelis, Jemmes, Freytes e Arana; Martinelli, Nonato e Ganso; Serna, Wesley Natã e Cano."
+    ]
+   ]
+  ]
  }
 }
