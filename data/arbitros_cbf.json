@@ -20106,6 +20106,10 @@
      "nome": "Acacio Menezes Leao",
      "uf": "PA"
     },
+    "inspetor": {
+     "nome": "Jailson Macedo Freitas",
+     "uf": "BA"
+    },
     "assessor": {
      "nome": "Silvio Eduardo Silva E Silva",
      "uf": "MA"
@@ -20273,6 +20277,10 @@
     "quinto_arbitro": {
      "nome": "Rafael Guedes de Lima",
      "uf": "PB"
+    },
+    "inspetor": {
+     "nome": "Antonio Pereira da Silva",
+     "uf": "GO"
     },
     "assessor": {
      "nome": "Marcelo Rogerio",
@@ -20529,5 +20537,5 @@
    }
   }
  },
- "atualizado": "2026-12-01T12:46:44+00:00"
+ "atualizado": "2026-12-01T14:50:25+00:00"
 }
