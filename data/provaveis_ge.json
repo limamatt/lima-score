@@ -52,6 +52,32 @@
     "url": "https://ge.globo.com/futebol/times/cruzeiro/noticia/2026/12/01/escalacao-do-cruzeiro-artur-jorge-leva-titulares-para-duelo-com-inter.ghtml"
    }
   },
+  "555114": {
+   "casa": {
+    "titulares": [
+     [
+      "Rossi"
+     ],
+     [
+      "Varela",
+      "Léo Pereira",
+      "Danilo",
+      "Ayrton Lucas"
+     ],
+     [
+      "Saúl",
+      "Jorginho",
+      "Carrascal"
+     ],
+     [
+      "Valencia",
+      "Pedro",
+      "Lino"
+     ]
+    ],
+    "url": "https://ge.globo.com/futebol/times/flamengo/noticia/2026/12/01/escalacao-do-flamengo-rossi-sera-titular-contra-chapecoense-mas-dyogo-alves-ganhara-chance.ghtml"
+   }
+  },
   "555116": {
    "casa": {
     "titulares": [
@@ -76,6 +102,32 @@
      ]
     ],
     "url": "https://ge.globo.com/futebol/times/palmeiras/noticia/2026/12/01/escalacao-as-vesperas-de-final-palmeiras-prepara-time-alternativo-para-despedida-do-brasileirao.ghtml"
+   }
+  },
+  "555118": {
+   "fora": {
+    "titulares": [
+     [
+      "Gabriel Batista"
+     ],
+     [
+      "Vitinho",
+      "Ferraresi",
+      "Kaio Pantaleão",
+      "Alex Telles"
+     ],
+     [
+      "Huguinho",
+      "Danilo",
+      "Medina"
+     ],
+     [
+      "Montoro",
+      "Matheus Martins",
+      "Tiquinho Soares"
+     ]
+    ],
+    "url": "https://ge.globo.com/futebol/times/botafogo/noticia/2026/12/01/escalacao-do-botafogo-ferraresi-retorna-e-tite-deve-manter-base-titular-contra-o-santos.ghtml"
    }
   },
   "555111": {
@@ -121,46 +173,6 @@
     ]
    }
   },
-  "555114": {
-   "casa": {
-    "titulares": [
-     [
-      "Pedro Morisco"
-     ],
-     [
-      "Tinga",
-      "Jacy",
-      "Tiago Cóser",
-      "Bruno Melo"
-     ],
-     [
-      "Thiago Santos",
-      "Nicolás Fonseca",
-      "Sebastián Gómez",
-      "Josué"
-     ],
-     [
-      "Pedro Rocha",
-      "Breno Lopes"
-     ]
-    ],
-    "url": "https://ge.globo.com/pr/futebol/brasileirao-serie-a/noticia/2026/11/29/coritiba-x-flamengo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Lucas Ronier",
-     "Rodrigo Moledo"
-    ],
-    "pendurados": [
-     "Bruno Henrique",
-     "Samuel Lino",
-     "Luiz Araújo",
-     "Vitão",
-     "Arrascaeta",
-     "Pedro.Desfalques: Alex Sandro",
-     "Léo Pereira",
-     "Plata"
-    ]
-   }
-  },
   "555117": {
    "fora": {
     "titulares": [
@@ -201,7 +213,7 @@
   }
  },
  "diag": {
-  "hora": "2026-12-02T00:27:28+00:00",
+  "hora": "2026-12-02T05:05:55+00:00",
   "materias": [
    [
     "Escalação: São Paulo viaja sem seis titulares para enfrentar o Athletico-PR",
@@ -224,6 +236,12 @@
     }
    ],
    [
+    "Escalação do Flamengo: Rossi será titular contra Chapecoense, mas Dyogo Alves ga",
+    {
+     "1783": 4
+    }
+   ],
+   [
     "Escalação: às vésperas de final, Palmeiras prepara time alternativo para despedi",
     {
      "1769": 4
@@ -231,6 +249,16 @@
    ],
    [
     "Escalação: Corinthians faz último treino do ano com cinco desfalques além dos le",
+    {}
+   ],
+   [
+    "Escalação do Botafogo: Ferraresi retorna, e Tite deve manter base titular contra",
+    {
+     "1770": 4
+    }
+   ],
+   [
+    "Escalação do Vasco: Gómez é dúvida para última rodada do Brasileirão",
     {}
    ]
   ],
