@@ -105,6 +105,49 @@
    }
   },
   "555118": {
+   "casa": {
+    "titulares": [
+     [
+      "Diógenes"
+     ],
+     [
+      "Rodinei",
+      "Lucas Veríssimo",
+      "Willian Arão",
+      "Luan Peres"
+     ],
+     [
+      "Gustavo Henrique",
+      "Arthur",
+      "Gabriel Bontempo",
+      "Neymar",
+      "Everton Cebolinha"
+     ],
+     [
+      "Gabigol"
+     ]
+    ],
+    "url": "https://ge.globo.com/sp/santos-e-regiao/futebol/brasileirao-serie-a/noticia/2026/12/02/santos-x-botafogo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Escobar",
+     "João Alencar",
+     "Gabriel Brazão",
+     "Vinícius Lira"
+    ],
+    "pendurados": [
+     "Gabriel Brazão",
+     "João Paulo",
+     "Lucas Veríssimo",
+     "Luan Peres",
+     "João Alencar",
+     "Rodinei",
+     "Gabriel Menino",
+     "Christian Oliva",
+     "Rollheiser",
+     "Gabigol",
+     "Thaciano"
+    ]
+   },
    "fora": {
     "titulares": [
      [
@@ -127,7 +170,21 @@
       "Tiquinho Soares"
      ]
     ],
-    "url": "https://ge.globo.com/futebol/times/botafogo/noticia/2026/12/01/escalacao-do-botafogo-ferraresi-retorna-e-tite-deve-manter-base-titular-contra-o-santos.ghtml"
+    "url": "https://ge.globo.com/sp/santos-e-regiao/futebol/brasileirao-serie-a/noticia/2026/12/02/santos-x-botafogo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Jordan Barrera",
+     "Marçal"
+    ],
+    "pendurados": [
+     "Danilo",
+     "Edenílson",
+     "Júnior Santos",
+     "Lucas Monzón",
+     "Matheus Martins",
+     "Medina",
+     "Marçal",
+     "Villlalba"
+    ]
    }
   },
   "555111": {
@@ -213,7 +270,7 @@
   }
  },
  "diag": {
-  "hora": "2026-12-02T05:05:55+00:00",
+  "hora": "2026-12-02T07:27:51+00:00",
   "materias": [
    [
     "Escalação: São Paulo viaja sem seis titulares para enfrentar o Athletico-PR",
@@ -250,6 +307,13 @@
    [
     "Escalação: Corinthians faz último treino do ano com cinco desfalques além dos le",
     {}
+   ],
+   [
+    "Santos x Botafogo: onde assistir ao vivo, horário e escalações",
+    {
+     "6685": 4,
+     "1770": 4
+    }
    ],
    [
     "Escalação do Botafogo: Ferraresi retorna, e Tite deve manter base titular contra",
