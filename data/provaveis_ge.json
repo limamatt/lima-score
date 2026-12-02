@@ -1,6 +1,38 @@
 {
  "jogos": {
   "555110": {
+   "casa": {
+    "titulares": [
+     [
+      "Mycael"
+     ],
+     [
+      "Dantas",
+      "Aguirre",
+      "Esquivel"
+     ],
+     [
+      "Benavídez"
+     ],
+     [
+      "Luiz Gustavo",
+      "Jadson",
+      "João Cruz",
+      "Mendoza"
+     ],
+     [
+      "Leozinho",
+      "Vargas"
+     ]
+    ],
+    "url": "https://ge.globo.com/pr/futebol/brasileirao-serie-a/noticia/2026/12/02/athletico-x-sao-paulo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Arthur Dias",
+     "Terán",
+     "Claudinho",
+     "Viveros"
+    ]
+   },
    "fora": {
     "titulares": [
      [
@@ -23,7 +55,98 @@
       "Ryan Francisco"
      ]
     ],
-    "url": "https://ge.globo.com/futebol/times/sao-paulo/noticia/2026/12/01/escalacao-sao-paulo-viaja-sem-seis-titulares-para-enfrentar-o-athletico-pr.ghtml"
+    "url": "https://ge.globo.com/pr/futebol/brasileirao-serie-a/noticia/2026/12/02/athletico-x-sao-paulo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Arboleda",
+     "Bobadilla",
+     "Danielzinho",
+     "Lucas",
+     "Luciano",
+     "Calleri",
+     "Nicolas",
+     "Aurélio Buta",
+     "Domingos Duarte",
+     "Sabino",
+     "Toloi"
+    ],
+    "pendurados": [
+     "Rafael",
+     "Osorio",
+     "Lucas Ramon",
+     "Pedro Lima",
+     "Wendell",
+     "Djhordney",
+     "Marcos Antônio",
+     "Danielzinho",
+     "Gustavo Santana",
+     "André Silva",
+     "Artur"
+    ]
+   }
+  },
+  "555111": {
+   "fora": {
+    "titulares": [
+     [
+      "Everson"
+     ],
+     [
+      "Natanael",
+      "Ruan",
+      "Vitão",
+      "Lodi"
+     ],
+     [
+      "Alan Franco",
+      "Castaño",
+      "Fred"
+     ],
+     [
+      "Bernard",
+      "Cuello",
+      "Borbas"
+     ]
+    ],
+    "url": "https://ge.globo.com/ba/futebol/brasileirao-serie-a/noticia/2026/12/02/bahia-x-atletico-mg-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Maycon",
+     "Reinier",
+     "Alan Minda",
+     "Dudu",
+     "Preciado",
+     "Cassierra"
+    ]
+   }
+  },
+  "555112": {
+   "casa": {
+    "titulares": [
+     [
+      "Volpi"
+     ],
+     [
+      "Ryan",
+      "Gustavo Marques",
+      "Guzmán Rodríguez",
+      "Juninho Capixaba"
+     ],
+     [
+      "Fabinho",
+      "Eric Ramires",
+      "Lucas Barbosa"
+     ],
+     [
+      "Wallace Yan",
+      "Fernando",
+      "Isidro Pitta"
+     ]
+    ],
+    "url": "https://ge.globo.com/sp/vale-do-paraiba-regiao/futebol/brasileirao-serie-a/noticia/2026/12/02/bragantino-x-fluminense-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Alix Vinícius",
+     "Vanderlan",
+     "Eduardo Sasha"
+    ]
    }
   },
   "555113": {
@@ -35,7 +158,7 @@
      [
       "Fagner",
       "Fabrício Bruno",
-      "Villalba",
+      "Lucas Villalba",
       "Gabriel Rojas"
      ],
      [
@@ -49,7 +172,54 @@
       "Kaio Jorge"
      ]
     ],
-    "url": "https://ge.globo.com/futebol/times/cruzeiro/noticia/2026/12/01/escalacao-do-cruzeiro-artur-jorge-leva-titulares-para-duelo-com-inter.ghtml"
+    "url": "https://ge.globo.com/mg/futebol/brasileirao-serie-a/noticia/2026/12/02/cruzeiro-x-internacional-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Otávio",
+     "Jonathan Jesus",
+     "William",
+     "Sinisterra"
+    ],
+    "pendurados": [
+     "Fabrício Bruno",
+     "Gabriel Rojas",
+     "Lucas Silva",
+     "Gerson",
+     "Wesley",
+     "Arroyo",
+     "Kaio Jorge"
+    ]
+   },
+   "fora": {
+    "titulares": [
+     [
+      "Kauan Jesus"
+     ],
+     [
+      "Ronaldo",
+      "Maripán",
+      "Juninho"
+     ],
+     [
+      "Aguirre",
+      "Villagra",
+      "Thiago Maia",
+      "Matheus Bahia"
+     ],
+     [
+      "Vitinho",
+      "Alan Patrick"
+     ],
+     [
+      "Alerrandro"
+     ]
+    ],
+    "url": "https://ge.globo.com/mg/futebol/brasileirao-serie-a/noticia/2026/12/02/cruzeiro-x-internacional-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Mercado",
+     "Bruno Gomes",
+     "Matheus Cunha",
+     "Diego Esser"
+    ]
    }
   },
   "555114": {
@@ -75,7 +245,45 @@
       "Lino"
      ]
     ],
-    "url": "https://ge.globo.com/futebol/times/flamengo/noticia/2026/12/01/escalacao-do-flamengo-rossi-sera-titular-contra-chapecoense-mas-dyogo-alves-ganhara-chance.ghtml"
+    "url": "https://ge.globo.com/futebol/brasileirao-serie-a/noticia/2026/12/02/flamengo-x-chapecoense-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "pendurados": [
+     "Bruno Henrique",
+     "Samuel Lino",
+     "Luiz Araújo",
+     "Vitão",
+     "Arrascaeta",
+     "Pedro.Desfalques: Léo Pereira",
+     "Plata"
+    ]
+   },
+   "fora": {
+    "titulares": [
+     [
+      "Matheus Aurélio"
+     ],
+     [
+      "Heitor",
+      "Victor Caetano",
+      "Doma",
+      "Kauan",
+      "Fernando"
+     ],
+     [
+      "David",
+      "Yago",
+      "Max",
+      "Tubarão"
+     ],
+     [
+      "Túlio Eduardo"
+     ]
+    ],
+    "url": "https://ge.globo.com/futebol/brasileirao-serie-a/noticia/2026/12/02/flamengo-x-chapecoense-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "pendurados": [
+     "Rubens. Desfalques: Bruno Pacheco",
+     "Dylan Borrero",
+     "Garcez"
+    ]
    }
   },
   "555116": {
@@ -85,23 +293,91 @@
       "Marcelo Lomba"
      ],
      [
-      "Bruno Fuchs",
+      "Emiliano Martínez",
       "Koné",
       "Benedetti"
      ],
      [
       "Khellven",
-      "Emiliano Martínez",
+      "Larson",
       "Luis Pacheco",
       "Felipe Anderson"
      ],
      [
-      "Larson",
+      "Erick Belé",
       "Fabiano",
       "Heittor"
      ]
     ],
-    "url": "https://ge.globo.com/futebol/times/palmeiras/noticia/2026/12/01/escalacao-as-vesperas-de-final-palmeiras-prepara-time-alternativo-para-despedida-do-brasileirao.ghtml"
+    "url": "https://ge.globo.com/futebol/brasileirao-serie-a/noticia/2026/12/02/palmeiras-x-coritiba-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Piquerez",
+     "Paulinho",
+     "Jefté"
+    ]
+   },
+   "fora": {
+    "titulares": [
+     [
+      "Pedro Morisco"
+     ],
+     [
+      "Tinga",
+      "Tiago Cóser",
+      "Jacy",
+      "Felipe Jonatan"
+     ],
+     [
+      "Thiago Santos",
+      "Nicolás Fonseca",
+      "Josué"
+     ],
+     [
+      "Pedro Rocha",
+      "Breno Lopes",
+      "Lavega"
+     ]
+    ],
+    "url": "https://ge.globo.com/futebol/brasileirao-serie-a/noticia/2026/12/02/palmeiras-x-coritiba-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Lucas Ronier",
+     "Moledo",
+     "Ocampo",
+     "Sebastián Gómez",
+     "Bruno Melo"
+    ]
+   }
+  },
+  "555117": {
+   "casa": {
+    "titulares": [
+     [
+      "Marcelo Rangel"
+     ],
+     [
+      "Marcelinho",
+      "Zé Ivaldo",
+      "Marllon",
+      "Mayk"
+     ],
+     [
+      "Zé Welison",
+      "Picco",
+      "Zé Ricardo"
+     ],
+     [
+      "David Braga",
+      "Jajá",
+      "Taliari"
+     ]
+    ],
+    "url": "https://ge.globo.com/pa/futebol/brasileirao-serie-a/noticia/2026/12/02/remo-x-corinthians-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "desfalques": [
+     "Matheus Felipe",
+     "Patrick",
+     "Tchamba",
+     "Edson Fernando"
+    ]
    }
   },
   "555118": {
@@ -187,91 +463,47 @@
     ]
    }
   },
-  "555111": {
-   "fora": {
+  "555119": {
+   "casa": {
     "titulares": [
      [
-      "Everson"
+      "Léo Jardim"
      ],
      [
-      "Natanael",
-      "Ruan Tressoldi",
-      "Vitão",
-      "Renan Lodi"
+      "Paulo Henrique",
+      "Gabriel Pereira",
+      "Robert Renan",
+      "Cuiabano"
      ],
      [
-      "Castaño",
-      "Cissé",
-      "Fred: Bernard",
-      "Cassierra",
-      "Cuello"
+      "Sosa",
+      "Thiago Mendes",
+      "Lescano"
+     ],
+     [
+      "Marino Hinestroza",
+      "Bruno Duarte",
+      "Colidio"
      ]
     ],
-    "url": "https://ge.globo.com/mg/futebol/brasileirao-serie-a/noticia/2026/11/29/atletico-mg-x-vasco-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
+    "url": "https://ge.globo.com/rj/futebol/brasileirao-serie-a/noticia/2026/12/02/vasco-x-vitoria-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
     "desfalques": [
-     "Maycon",
-     "Reinier",
-     "Alan Minda",
-     "Borbas",
-     "Colidio",
-     "Saldivia",
      "Tchê Tchê",
-     "Robert Renan",
-     "Paulo Henrique",
-     "David"
-    ],
-    "pendurados": [
-     "Barros",
-     "Colidio",
-     "Gabriel",
-     "Marino",
-     "Robert Renan",
-     "Thiago Mendes"
-    ]
-   }
-  },
-  "555117": {
-   "fora": {
-    "titulares": [
-     [
-      "Hugo Souza"
-     ],
-     [
-      "Matheuzinho",
-      "André Ramalho",
-      "Gustavo Henrique",
-      "Fabrizio Angileri"
-     ],
-     [
-      "Breno Bidon",
-      "André",
-      "Rodrigo Garro"
-     ],
-     [
-      "Kaio César",
-      "Yuri Alberto",
-      "Matheus Bidu"
-     ]
-    ],
-    "url": "https://ge.globo.com/sp/futebol/brasileirao-serie-a/noticia/2026/11/29/corinthians-x-gremio-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Gabriel Paulista",
-     "Zakaria Labyad",
-     "Kayke",
-     "Nardoni",
-     "Noriega"
-    ],
-    "pendurados": [
-     "Caio Paulista",
-     "Diego Caito",
-     "Nardoni"
+     "e David"
     ]
    }
   }
  },
  "diag": {
-  "hora": "2026-12-02T07:27:51+00:00",
+  "hora": "2026-12-02T10:04:10+00:00",
   "materias": [
+   [
+    "Athletico x São Paulo: onde assistir ao vivo, horário e escalações",
+    {
+     "1768": 5,
+     "1776": 4
+    }
+   ],
    [
     "Escalação: São Paulo viaja sem seis titulares para enfrentar o Athletico-PR",
     {
@@ -279,17 +511,45 @@
     }
    ],
    [
+    "Bahia x Atlético-MG: onde assistir ao vivo, horário e escalações",
+    {
+     "1777": 0,
+     "1766": 4
+    }
+   ],
+   [
     "Escalação do Atlético-MG: sem Cassierra, time viaja para último compromisso do a",
     {}
+   ],
+   [
+    "Bragantino x Fluminense: onde assistir ao vivo, horário e escalações",
+    {
+     "4286": 4,
+     "1765": 0
+    }
    ],
    [
     "Escalação do Fluminense: Marcão treina dois times e deve optar por reservas",
     {}
    ],
    [
+    "Cruzeiro x Internacional: onde assistir ao vivo, horário e escalações",
+    {
+     "1771": 4,
+     "6684": 5
+    }
+   ],
+   [
     "Escalação do Cruzeiro: Artur Jorge leva titulares para duelo com Inter",
     {
      "1771": 4
+    }
+   ],
+   [
+    "Flamengo x Chapecoense: onde assistir ao vivo, horário e escalações",
+    {
+     "1783": 4,
+     "1772": 4
     }
    ],
    [
@@ -299,14 +559,24 @@
     }
    ],
    [
+    "Palmeiras x Coritiba: onde assistir ao vivo, horário e escalações",
+    {
+     "1769": 4,
+     "4241": 4
+    }
+   ],
+   [
     "Escalação: às vésperas de final, Palmeiras prepara time alternativo para despedi",
     {
      "1769": 4
     }
    ],
    [
-    "Escalação: Corinthians faz último treino do ano com cinco desfalques além dos le",
-    {}
+    "Remo x Corinthians: onde assistir ao vivo, horário e escalações",
+    {
+     "4287": 4,
+     "1779": 0
+    }
    ],
    [
     "Santos x Botafogo: onde assistir ao vivo, horário e escalações",
@@ -319,6 +589,13 @@
     "Escalação do Botafogo: Ferraresi retorna, e Tite deve manter base titular contra",
     {
      "1770": 4
+    }
+   ],
+   [
+    "Vasco x Vitória: onde assistir ao vivo, horário e escalações",
+    {
+     "1780": 4,
+     "1782": 0
     }
    ],
    [
