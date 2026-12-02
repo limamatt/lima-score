@@ -151,5 +151,83 @@
    "sportv",
    "Premiere"
   ]
+ },
+ "555114": {
+  "rodada": 38,
+  "jogo": "Flamengo x Chapecoense",
+  "canais": [
+   "Premiere"
+  ]
+ },
+ "555119": {
+  "rodada": 38,
+  "jogo": "Vasco x Vitória",
+  "canais": [
+   "Prime Video"
+  ]
+ },
+ "555118": {
+  "rodada": 38,
+  "jogo": "Santos x Botafogo",
+  "canais": [
+   "Globo",
+   "ge tv",
+   "Premiere"
+  ]
+ },
+ "555116": {
+  "rodada": 38,
+  "jogo": "Palmeiras x Coritiba",
+  "canais": [
+   "Premiere"
+  ]
+ },
+ "555112": {
+  "rodada": 38,
+  "jogo": "Bragantino x Fluminense",
+  "canais": [
+   "Premiere"
+  ]
+ },
+ "555113": {
+  "rodada": 38,
+  "jogo": "Cruzeiro x Internacional",
+  "canais": [
+   "sportv",
+   "Premiere"
+  ]
+ },
+ "555115": {
+  "rodada": 38,
+  "jogo": "Grêmio x Mirassol",
+  "canais": [
+   "Globo",
+   "Premiere"
+  ]
+ },
+ "555110": {
+  "rodada": 38,
+  "jogo": "Athletico-PR x São Paulo",
+  "canais": [
+   "Record",
+   "CazéTV",
+   "Premiere"
+  ]
+ },
+ "555111": {
+  "rodada": 38,
+  "jogo": "Bahia x Atlético-MG",
+  "canais": [
+   "Globo",
+   "Premiere"
+  ]
+ },
+ "555117": {
+  "rodada": 38,
+  "jogo": "Remo x Corinthians",
+  "canais": [
+   "Globo",
+   "Premiere"
+  ]
  }
 }
