@@ -26,6 +26,32 @@
     "url": "https://ge.globo.com/futebol/times/sao-paulo/noticia/2026/12/01/escalacao-sao-paulo-viaja-sem-seis-titulares-para-enfrentar-o-athletico-pr.ghtml"
    }
   },
+  "555113": {
+   "casa": {
+    "titulares": [
+     [
+      "Cássio"
+     ],
+     [
+      "Fagner",
+      "Fabrício Bruno",
+      "Villalba",
+      "Gabriel Rojas"
+     ],
+     [
+      "Matheus Henrique",
+      "Zé Lucas",
+      "Gerson",
+      "Matheus Pereira"
+     ],
+     [
+      "Arroyo",
+      "Kaio Jorge"
+     ]
+    ],
+    "url": "https://ge.globo.com/futebol/times/cruzeiro/noticia/2026/12/01/escalacao-do-cruzeiro-artur-jorge-leva-titulares-para-duelo-com-inter.ghtml"
+   }
+  },
   "555116": {
    "casa": {
     "titulares": [
@@ -175,7 +201,7 @@
   }
  },
  "diag": {
-  "hora": "2026-12-01T22:50:17+00:00",
+  "hora": "2026-12-02T00:27:28+00:00",
   "materias": [
    [
     "Escalação: São Paulo viaja sem seis titulares para enfrentar o Athletico-PR",
@@ -190,6 +216,12 @@
    [
     "Escalação do Fluminense: Marcão treina dois times e deve optar por reservas",
     {}
+   ],
+   [
+    "Escalação do Cruzeiro: Artur Jorge leva titulares para duelo com Inter",
+    {
+     "1771": 4
+    }
    ],
    [
     "Escalação: às vésperas de final, Palmeiras prepara time alternativo para despedi",
