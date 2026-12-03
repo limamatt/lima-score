@@ -222,69 +222,6 @@
     ]
    }
   },
-  "555114": {
-   "casa": {
-    "titulares": [
-     [
-      "Rossi"
-     ],
-     [
-      "Varela",
-      "Léo Pereira",
-      "Danilo",
-      "Ayrton Lucas"
-     ],
-     [
-      "Saúl",
-      "Jorginho",
-      "Carrascal"
-     ],
-     [
-      "Valencia",
-      "Pedro",
-      "Lino"
-     ]
-    ],
-    "url": "https://ge.globo.com/futebol/brasileirao-serie-a/noticia/2026/12/02/flamengo-x-chapecoense-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "pendurados": [
-     "Bruno Henrique",
-     "Samuel Lino",
-     "Luiz Araújo",
-     "Vitão",
-     "Arrascaeta",
-     "Pedro.Desfalques: Léo Pereira",
-     "Plata"
-    ]
-   },
-   "fora": {
-    "titulares": [
-     [
-      "Matheus Aurélio"
-     ],
-     [
-      "Heitor",
-      "Victor Caetano",
-      "Doma",
-      "Kauan",
-      "Fernando"
-     ],
-     [
-      "David",
-      "Yago",
-      "Max",
-      "Tubarão"
-     ],
-     [
-      "Túlio Eduardo"
-     ]
-    ],
-    "url": "https://ge.globo.com/futebol/brasileirao-serie-a/noticia/2026/12/02/flamengo-x-chapecoense-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "pendurados": [
-     "Rubens. Desfalques: Bruno Pacheco",
-     "Giovanni Augusto"
-    ]
-   }
-  },
   "555116": {
    "casa": {
     "titulares": [
@@ -379,89 +316,6 @@
     ]
    }
   },
-  "555118": {
-   "casa": {
-    "titulares": [
-     [
-      "Diógenes"
-     ],
-     [
-      "Rodinei",
-      "Lucas Veríssimo",
-      "Willian Arão",
-      "Luan Peres"
-     ],
-     [
-      "Gustavo Henrique",
-      "Arthur",
-      "Gabriel Bontempo",
-      "Neymar",
-      "Everton Cebolinha"
-     ],
-     [
-      "Gabigol"
-     ]
-    ],
-    "url": "https://ge.globo.com/sp/santos-e-regiao/futebol/brasileirao-serie-a/noticia/2026/12/02/santos-x-botafogo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Escobar",
-     "João Alencar",
-     "Gabriel Brazão",
-     "Vinícius Lira"
-    ],
-    "pendurados": [
-     "Gabriel Brazão",
-     "João Paulo",
-     "Lucas Veríssimo",
-     "Luan Peres",
-     "João Alencar",
-     "Rodinei",
-     "Gabriel Menino",
-     "Christian Oliva",
-     "Rollheiser",
-     "Gabigol",
-     "Thaciano"
-    ]
-   },
-   "fora": {
-    "titulares": [
-     [
-      "Gabriel Batista"
-     ],
-     [
-      "Vitinho",
-      "Ferraresi",
-      "Kaio Pantaleão",
-      "Alex Telles"
-     ],
-     [
-      "Huguinho",
-      "Danilo",
-      "Medina"
-     ],
-     [
-      "Montoro",
-      "Matheus Martins",
-      "Tiquinho Soares"
-     ]
-    ],
-    "url": "https://ge.globo.com/sp/santos-e-regiao/futebol/brasileirao-serie-a/noticia/2026/12/02/santos-x-botafogo-onde-assistir-ao-vivo-horario-e-escalacoes.ghtml",
-    "desfalques": [
-     "Jordan Barrera",
-     "Marçal"
-    ],
-    "pendurados": [
-     "Danilo",
-     "Edenílson",
-     "Júnior Santos",
-     "Lucas Monzón",
-     "Matheus Martins",
-     "Medina",
-     "Marçal",
-     "Villlalba"
-    ]
-   }
-  },
   "555119": {
    "casa": {
     "titulares": [
@@ -494,18 +348,12 @@
   }
  },
  "diag": {
-  "hora": "2026-12-02T12:17:52+00:00",
+  "hora": "2026-12-03T02:30:13+00:00",
   "materias": [
    [
     "Athletico x São Paulo: onde assistir ao vivo, horário e escalações",
     {
      "1768": 5,
-     "1776": 4
-    }
-   ],
-   [
-    "Escalação: São Paulo viaja sem seis titulares para enfrentar o Athletico-PR",
-    {
      "1776": 4
     }
    ],
@@ -539,35 +387,10 @@
     }
    ],
    [
-    "Escalação do Cruzeiro: Artur Jorge leva titulares para duelo com Inter",
-    {
-     "1771": 4
-    }
-   ],
-   [
-    "Flamengo x Chapecoense: onde assistir ao vivo, horário e escalações",
-    {
-     "1783": 4,
-     "1772": 4
-    }
-   ],
-   [
-    "Escalação do Flamengo: Rossi será titular contra Chapecoense, mas Dyogo Alves ga",
-    {
-     "1783": 4
-    }
-   ],
-   [
     "Palmeiras x Coritiba: onde assistir ao vivo, horário e escalações",
     {
      "1769": 4,
      "4241": 4
-    }
-   ],
-   [
-    "Escalação: às vésperas de final, Palmeiras prepara time alternativo para despedi",
-    {
-     "1769": 4
     }
    ],
    [
@@ -578,28 +401,11 @@
     }
    ],
    [
-    "Santos x Botafogo: onde assistir ao vivo, horário e escalações",
-    {
-     "6685": 4,
-     "1770": 4
-    }
-   ],
-   [
-    "Escalação do Botafogo: Ferraresi retorna, e Tite deve manter base titular contra",
-    {
-     "1770": 4
-    }
-   ],
-   [
     "Vasco x Vitória: onde assistir ao vivo, horário e escalações",
     {
      "1780": 4,
      "1782": 0
     }
-   ],
-   [
-    "Escalação do Vasco: Gómez é dúvida para última rodada do Brasileirão",
-    {}
    ]
   ],
   "amostra": [
