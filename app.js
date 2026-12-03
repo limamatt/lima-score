@@ -96,7 +96,9 @@
       const n = T[v.copa.time].nome;
       partes.push(v.copa.rebaixado_hoje
         ? `O ${n} está no Z4: se cair, perde a vaga da Copa do Brasil e ela desce para a tabela (já contado acima).`
-        : `O ${n} tem vaga pela Copa do Brasil e é pulado na contagem; se cair, a vaga desce para a tabela.`);
+        : v.copa.chance_cair === 0
+          ? `O ${n} tem vaga na fase de grupos pela Copa do Brasil (escapou do rebaixamento) e é pulado na contagem.`
+          : `O ${n} tem vaga pela Copa do Brasil e é pulado na contagem; se cair, a vaga desce para a tabela.`);
     }
     const L = v.libertadores;
     if (L && L.time && T[L.time]) {

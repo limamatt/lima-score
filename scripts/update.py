@@ -420,16 +420,22 @@ def certezas_matematicas(saida_times, restantes, vagas, exato=None):
     copa = (vagas.get("copa") or {}).get("time")
     base = vagas["grupos"] - (1 if lib.get("resultado") else 0) - (1 if (vagas.get("copa") or {}).get("rebaixado_hoje") else 0)
     pre, sul = vagas["pre"], vagas["sul"]
+    def faixa(i):
+        if exato:                                                              # conta exata, com confronto direto
+            return exato["melhor"][i], exato["pior"][i]
+        return (1 + sum(1 for j in pts if j != i and pts[j] > mx[i]),          # posição no melhor cenário
+                1 + sum(1 for j in pts if j != i and mx[j] >= pts[i]))         # posição no pior cenário
+    # a vaga da Copa só desce para a tabela se o time da Copa cair: certo se ele não sai do Z4, possível se pode entrar
+    cm, cp = faixa(copa) if copa in pts else (1, 1)
+    copa_cai_certo = copa in pts and cm >= 17
+    copa_pode_cair = copa in pts and cp >= 17
     for t in saida_times:
         i = t["id"]
-        melhor = 1 + sum(1 for j in pts if j != i and pts[j] > mx[i])          # posição no melhor cenário
-        pior = 1 + sum(1 for j in pts if j != i and mx[j] >= pts[i])           # posição no pior cenário
-        if exato:                                                              # conta exata, com confronto direto
-            melhor, pior = exato["melhor"][i], exato["pior"][i]
-        gmin = base + (1 if lib.get("resultado") else 0)
-        gmax = base + (0 if lib.get("resultado") is False else 1) + (1 if copa is not None else 0)
+        melhor, pior = faixa(i)
+        gmin = base + (1 if lib.get("resultado") else 0) + (1 if copa_cai_certo else 0)
+        gmax = base + (0 if lib.get("resultado") is False else 1) + (1 if copa_pode_cair else 0)
         # o time da Copa (vaga garantida por fora) só sai da conta se puder terminar à frente deste clube
-        m1 = melhor - (1 if copa is not None and copa != i and mx.get(copa, 0) >= pts[i] else 0)
+        m1 = melhor - (1 if copa in pts and copa != i and mx[copa] >= pts[i] and cm < pior else 0)
         if i == copa:
             certo = dict(titulo=pior == 1, rebaixamento=melhor >= 17, libertadores=pior <= 16,
                          pre_libertadores=False, sulamericana=False)
