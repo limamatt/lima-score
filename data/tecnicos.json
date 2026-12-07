@@ -1,6 +1,6 @@
 {
   "_sobre": "Técnico atual de cada clube. Quando trocar, é só editar o nome aqui (interino = true para técnico interino).",
-  "atualizado": "2026-11-22",
+  "atualizado": "2026-12-07",
   "tecnicos": {
     "1768": {"nome": "Odair Hellmann"},
     "1766": {"nome": "Eduardo Domínguez"},
@@ -11,7 +11,7 @@
     "4241": {"nome": "Guila Bossle", "interino": true},
     "1771": {"nome": "Artur Jorge"},
     "1783": {"nome": "Leonardo Jardim"},
-    "1765": {"nome": "Marcão", "interino": true},
+    "1765": {"nome": "Marcão"},
     "1767": {"nome": "Renato Gaúcho"},
     "6684": {"nome": "Eduardo Baptista"},
     "4364": {"nome": "Rafael Guanaes"},
