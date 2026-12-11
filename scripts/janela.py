@@ -286,11 +286,14 @@ def main():
             g += sorted([p for p in elenco if p["id"] not in no11 and p["f"] == f and p not in g], key=lambda p: -(p["s"].get("mi") or 0))
             if f in ("Lateral", "Ponta"):
                 # um de cada lado, quando o lado é conhecido
-                tit = []
-                for lado in ("D", "E"):
-                    lad = sorted([p for p in g if mf(p, lado) > 0 and p not in tit], key=lambda p: -mf(p, lado))
-                    c = (lad[0] if lad else None) or next((p for p in g if p.get("lado") == lado and p not in tit), None) or next((p for p in g if p not in tit), None)
-                    tit.append(c)
+                # os dois que mais começaram na função; cada um vai para o lado em que mais jogou
+                dois = g[:2]
+                if len(dois) == 2:
+                    a, b = dois
+                    pref = lambda p: (mf(p, "D") - mf(p, "E")) if (mf(p, "D") or mf(p, "E")) else (1 if p.get("lado") == "D" else -1 if p.get("lado") == "E" else 0)
+                    tit = [a, b] if pref(a) >= pref(b) else [b, a]
+                else:
+                    tit = dois + [None] * (2 - len(dois))
                 lados = ["D", "E"]
             else:
                 tit = g[:VAGAS[f]] + [None] * (VAGAS[f] - len(g[:VAGAS[f]]))
@@ -301,8 +304,8 @@ def main():
                 fraco = None
                 if p:
                     piores = sorted(((v, k) for k, v in p["pct"].items()), key=lambda x: x[0])[:2]
-                    rot = {k: r for k, _, _, r in METRICAS[f]}
-                    fraco = [rot[k] for v, k in piores if v < 40]
+                    rot = {k: r for k, _, _, r in METRICAS[p["f"]]}
+                    fraco = [rot[k] for v, k in piores if v < 40 and k in rot]
                 vagas.append(dict(f=f, rotulo=rotulo(f, lado), lado=lado, id=p["id"] if p else None, nome=p["n"] if p else None,
                                   nivel=nv, media=media[f], gap=media[f] - nv, fraco=fraco))
         # esquema sem essa posição (ex.: sem pontas): a vaga fica com quem mais jogou e ainda não está no 11
