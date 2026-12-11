@@ -19,7 +19,7 @@ UA = {"User-Agent": "LimaScore/1.0 (https://limamatt.github.io/lima-score/; foto
 SPARQL = """
 SELECT ?p ?pLabel ?alt ?img ?teamLabel WHERE {
   ?p wdt:P106 wd:Q937857 ; wdt:P18 ?img ; p:P54 ?st .
-  ?st ps:P54 ?team . FILTER NOT EXISTS { ?st pq:P582 ?fim }
+  ?st ps:P54 ?team .
   ?team wdt:P17 wd:Q155 ; wdt:P31 wd:Q476028 .
   OPTIONAL { ?p skos:altLabel ?alt FILTER(LANG(?alt) IN ("pt","en")) }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "pt,en". }
@@ -64,11 +64,18 @@ def main():
         nomes = [x["nome"], x.get("apelido")]
         achou = None
         for n in nomes:
-            for time_, img in idx.get(norm(n), ()):
-                if clube and clube in time_:
-                    achou = img
-                    break
-            if achou:
+            cand = idx.get(norm(n), set())
+            if not cand:
+                continue
+            # 1) o clube bate com algum time dele no Wikidata
+            ok = {img for time_, img in cand if clube and clube in time_}
+            if len(ok) == 1:
+                achou = ok.pop()
+                break
+            # 2) nome completo (2+ palavras) que só aparece para uma pessoa
+            imgs = {img for _, img in cand}
+            if len(norm(n).split()) >= 2 and len(imgs) == 1:
+                achou = imgs.pop()
                 break
         if achou:
             fotos[x["id"]] = achou
