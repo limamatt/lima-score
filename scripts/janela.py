@@ -198,6 +198,7 @@ def desenhar(vagas, form):
 
 ESQUEMAS = {}
 ATIVOS = {}
+RESERVAS = {}
 
 
 def minutos_recentes(site, todos, n=10, n_tit=7):
@@ -211,16 +212,33 @@ def minutos_recentes(site, todos, n=10, n_tit=7):
     est = ler("estatisticas.json", {}).get("jogos", {})
     funcao = {p["id"]: (p["f"], p.get("lado")) for p in todos if p["liga"] == "bra.1"}
     jogos = sorted([j for j in site.get("jogos", []) if j["status"] == "FINISHED" and str(j["id"]) in esc], key=lambda j: j["data"], reverse=True)
-    out, contados = {}, {}
+    out, contados, ativos_n = {}, {}, {}
     ESQUEMAS.clear()
     ATIVOS.clear()
+    # time-base de cada clube: os 11 que mais começaram jogando na temporada.
+    # Jogo com menos de 6 deles em campo é time reserva (ex.: rodada depois de título) e não conta.
+    inicios = {}
     for j in jogos:
         for lado_t, clube in (("casa", j["casa"]), ("fora", j["fora"])):
+            for p in esc[str(j["id"])].get(lado_t) or []:
+                if p.get("titular"):
+                    inicios.setdefault(clube, {}).setdefault(p["id"], 0)
+                    inicios[clube][p["id"]] += 1
+    base = {c: set(sorted(d, key=d.get, reverse=True)[:11]) for c, d in inicios.items()}
+    RESERVAS.clear()
+    for j in jogos:
+        for lado_t, clube in (("casa", j["casa"]), ("fora", j["fora"])):
+            lista = esc[str(j["id"])].get(lado_t) or []
+            ativos_n[clube] = ativos_n.get(clube, 0) + 1
+            if ativos_n[clube] <= n:   # quem esteve na lista dos últimos n jogos ainda está no clube
+                ATIVOS.setdefault(clube, set()).update(p["id"] for p in lista)
+            tit = [p["id"] for p in lista if p.get("titular")]
+            if len(set(tit) & base.get(clube, set())) < 5:
+                if ativos_n[clube] <= n:
+                    RESERVAS.setdefault(clube, []).append(j["data"][:10])
+                continue
             contados[clube] = contados.get(clube, 0) + 1
             recente = contados[clube] <= n
-            lista = esc[str(j["id"])].get(lado_t) or []
-            if recente:   # quem esteve na lista dos últimos n jogos ainda está no clube
-                ATIVOS.setdefault(clube, set()).update(p["id"] for p in lista)
             form = (((est.get(str(j["id"])) or {}).get("escalacao") or {}).get(lado_t) or {}).get("formacao")
             linha = {(p.get("pos_espn") or "").lower() for p in lista if p.get("titular")}
             comp = []
@@ -329,13 +347,26 @@ def main():
             qtd = Counter(comp)
         else:
             form, qtd = "4-2-3-1", Counter(VAGAS)
+        # 1º) quem mais começou jogando (somando todas as funções) pega primeiro uma vaga na função em que mais atuou;
+        #     assim um jogador que alterna volante/meia não perde a vaga para quem começou menos vezes
+        total = lambda p: sum(v for (ff, ld), v in rec.get(p["id"], {}).items() if ld is None)
+        livres, pre, reservado = dict(qtd), {}, set()
+        for p in sorted([p for p in elenco if total(p) > 0], key=lambda p: -total(p)):
+            fs = sorted([ff for (ff, ld), v in rec[p["id"]].items() if ld is None and v > 0], key=lambda ff: -rec[p["id"]][(ff, None)])
+            for ff in fs:
+                if livres.get(ff, 0) > 0:
+                    pre.setdefault(ff, []).append(p)
+                    reservado.add(p["id"])
+                    livres[ff] -= 1
+                    break
         for f in FUNCOES:
             if not qtd.get(f):
                 continue
             # titular = quem mais começou jogando nessa função nos últimos 7 jogos (entre quem ainda está no clube)
             mf = lambda p, lado=None: rec.get(p["id"], {}).get((f, lado)) or 0
-            g = sorted([p for p in elenco if p["id"] not in no11 and mf(p) > 0], key=lambda p: (-mf(p), -(p["s"].get("mi") or 0)))
-            g += sorted([p for p in elenco if p["id"] not in no11 and p["f"] == f and p not in g], key=lambda p: -(p["s"].get("mi") or 0))
+            ja = [p for p in pre.get(f, []) if p["id"] not in no11]
+            g = ja + sorted([p for p in elenco if p["id"] not in no11 and p["id"] not in reservado and mf(p) > 0], key=lambda p: (-mf(p), -(p["s"].get("mi") or 0)))
+            g += sorted([p for p in elenco if p["id"] not in no11 and p["id"] not in reservado and p["f"] == f and p not in g], key=lambda p: -(p["s"].get("mi") or 0))
             n = qtd[f]
             if f in ("Lateral", "Ponta") and n == 2:
                 # os dois que mais começaram na função; cada um vai para o lado em que mais jogou
