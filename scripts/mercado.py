@@ -21,6 +21,7 @@ LIGAS = [
     ("usa.1", 2026, "Estados Unidos", 0.72), ("mex.1", 2025, "México", 0.72), ("arg.1", 2026, "Argentina", 0.74),
     ("ksa.1", 2026, "Arábia Saudita", 0.68), ("col.1", 2026, "Colômbia", 0.62), ("chi.1", 2026, "Chile", 0.60),
     ("ecu.1", 2026, "Equador", 0.62), ("per.1", 2026, "Peru", 0.52), ("bra.2", 2025, "Brasil (Série B)", 0.60),
+    ("bra.1", 2026, "Brasil (Série A)", 0.80),   # só para idade e nacionalidade; os números vêm do site
 ]
 CAMPOS = {"appearances": "j", "minutes": "mi", "totalGoals": "g", "goalAssists": "a", "totalShots": "ch",
           "shotsOnTarget": "ca", "totalPasses": "pt", "accuratePasses": "pc", "shotAssists": "kp",
