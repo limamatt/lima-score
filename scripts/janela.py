@@ -141,14 +141,26 @@ ATRIB = {"ATA": ["g", "ca", "ch"], "FIN": ["conv", "g"], "PAS": ["pt", "pp", "kp
 ATRIB_GOL = {"DEF": ["df", "pd"], "PAS": ["pt", "pp"]}
 
 
-def fichas(todos):
-    """Percentis de cada indicador dentro da mesma função na Série A (data/fichas.json)."""
+def fichas(todos, mundo_ids=()):
+    """Percentis de cada indicador dentro da mesma função na Série A (data/fichas.json).
+    Jogadores de outras ligas sugeridos na Janela ganham ficha em "_m", comparando com a mesma função em todas as ligas."""
     serie = [p for p in todos if p["liga"] == "bra.1"]
     out = {}
+    mundo = {}
+    mids = set(mundo_ids)
     for f in FUNCOES:
-        g = [p for p in serie if p["f"] == f]
+        for ref, g, alvo, dest in (("bra", [p for p in serie if p["f"] == f], None, out),
+                                   ("mundo", [p for p in todos if p["f"] == f and (p["s"].get("mi") or 0) >= 450], mids, mundo)):
+            _ficha_grupo(f, g, alvo, dest, ref)
+    (D / "fichas_mundo.json").write_text(json.dumps(mundo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (D / "fichas.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def _ficha_grupo(f, g, alvo, out, ref):
         vals = {k: sorted(v for v in (fn(p["s"]) for p in g) if v is not None) for k, _, fn, _ in IND}
         for p in g:
+            if alvo is not None and (p["id"] not in alvo or p["liga"] == "bra.1"):
+                continue
             ind = []
             pct = {}
             for k, rot, fn, fmt in IND:
@@ -167,8 +179,11 @@ def fichas(todos):
                 xs = [pct[k] for k in ks if k in pct]
                 if xs:
                     atr[a] = max(1, min(99, round(sum(xs) / len(xs))))
-            out[p["id"]] = dict(ov=p["nivel"], f=f, n=len(g), atr=atr, ind=ind)
-    (D / "fichas.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            d = dict(ov=p["nivel"], f=f, n=len(g), atr=atr, ind=ind)
+            if ref == "mundo":
+                s = p["s"]
+                d.update(j=s.get("j"), mi=s.get("mi"), g=s.get("g") or 0, a=s.get("a") or 0)
+            out[p["id"]] = d
 
 
 PROF = {"Goleiro": 0, "Zagueiro": 1, "Lateral": 1.5, "Volante": 2, "Meia": 3, "Ponta": 3.5, "Centroavante": 4}
@@ -444,7 +459,7 @@ def main():
                          fortes=[rot[k] for k, v in sorted(p["pct"].items(), key=lambda x: -x[1])[:3] if v >= 70]) for p in g]
     saida = dict(atualizado=merc.get("atualizado"), media=media, clubes=clubes, banco=banco, ligas=NOME_LIGA,
                  total=len(todos), modelo=modelo)
-    fichas(todos)
+    fichas(todos, {p["id"] for f in banco for p in banco[f] if p["liga"] != "bra.1"})
     (D / "janela.json").write_text(json.dumps(saida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Janela: {len(todos)} jogadores avaliados, {len(clubes)} clubes.")
 

@@ -10,6 +10,7 @@
   let E = null;           // estatísticas e lances dos jogos
   let P = null;           // jogadores (números da temporada, ESPN)
   let JAN = null;         // janela de transferências (data/janela.json)
+  let FICM = null;        // fichas dos jogadores de outras ligas sugeridos na Janela
   let FIC = null;         // ficha estilo scout de cada jogador (data/fichas.json)
   let HL = null;          // vídeo de highlights de cada jogador (data/highlights.json)
   let FOTOS = {};         // fotos com licença livre (Wikimedia Commons): data/fotos.json
@@ -1373,7 +1374,8 @@
   }
 
   function telaJogador(app, pid) {
-    app.append(el('a', { class: 'back', href: '#jogadores', text: '← Jogadores', onclick: () => { estado.artilharia = 'clube'; } }));
+    if (estado.voltarJanela) app.append(el('a', { class: 'back', href: '#janela', text: '← Janela', onclick: () => { estado.voltarJanela = false; } }));
+    else app.append(el('a', { class: 'back', href: '#jogadores', text: '← Jogadores', onclick: () => { estado.artilharia = 'clube'; } }));
     if (!P) { app.append(el('p', { class: 'small', text: 'Carregando…' })); carregarJogadores(); return; }
     const x = (P.jogadores || []).find((y) => y.id === pid);
     if (!x) { app.append(el('p', { class: 'erro', text: 'Jogador não encontrado.' })); return; }
@@ -2239,8 +2241,8 @@
     if (rota().tela === 'jogador') render();
   }
   // ficha estilo scout: nota geral, atributos, mosaico e indicadores com percentil na posição
-  function fichaScout(x) {
-    const f = FIC && FIC[x.id];
+  function fichaScout(x, fm) {
+    const f = fm || (FIC && FIC[x.id]);
     if (!f) return null;
     const cor = (v) => (v >= 80 ? 'p-top' : v >= 60 ? 'p-bom' : v >= 40 ? 'p-med' : v >= 20 ? 'p-baixo' : 'p-ruim');
     const fmt = (i) => (i[3] ? i[2].toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : i[2].toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -2264,11 +2266,11 @@
       el('span', { class: 'fx-b' }, el('i', { class: cor(i[4]), style: `left:${i[4]}%` })),
       el('span', { class: 'fx-p ' + cor(i[4]), text: 'P' + i[4] }));
     const ess = f.ind.filter((i) => chave.has(i[0])), out = f.ind.filter((i) => !chave.has(i[0]));
-    card.append(el('div', { class: 'fx-h' }, el('b', { text: 'Indicadores' }), el('small', { text: `percentil entre os ${f.n} ${f.f.toLowerCase()}s da Série A` })),
+    card.append(el('div', { class: 'fx-h' }, el('b', { text: 'Indicadores' }), el('small', { text: fm ? `percentil entre os ${f.n.toLocaleString('pt-BR')} ${f.f.toLowerCase()}s de 16 ligas` : `percentil entre os ${f.n} ${f.f.toLowerCase()}s da Série A` })),
       el('div', { class: 'fx-ind' },
         ess.length ? el('div', { class: 'fx-grp', text: `★ Essenciais para ${posPl}` }) : null, ess.map(linha),
         out.length ? el('div', { class: 'fx-grp sec', text: 'Outros números' }) : null, out.map(linha)));
-    card.append(el('p', { class: 'small', style: 'margin:.6rem 0 0', text: 'Geral: nível de 0 a 99 na função, comparando com jogadores de 16 ligas e ajustando pela força da liga. Atributos e indicadores: percentil na Série A. Dados: ESPN.' }));
+    card.append(el('p', { class: 'small', style: 'margin:.6rem 0 0', text: 'Geral: nível de 0 a 99 na função, comparando com jogadores de 16 ligas e ajustando pela força da liga. Atributos e indicadores: percentil ' + (fm ? 'entre jogadores da mesma função nas 16 ligas.' : 'na Série A.') }));
     return card;
   }
 
@@ -2342,6 +2344,9 @@
     app.append(campo);
     app.append(el('div', { class: 'mt-acoes' },
       el('span', { class: 'small', text: sel == null ? 'Toque num jogador para trocar.' : `Trocando: ${ROT[sel]} · ${xi[sel].n || 'vaga'}` }),
+      sel != null && xi[sel].id ? el('button', { type: 'button', class: 'mt-btn', text: 'Ver estatísticas ›', onclick: () => {
+        const q = xi[sel]; let p = null; Object.values(JAN.banco || {}).some((l) => (p = l.find((y) => String(y.id) === String(q.id))));
+        abrirFicha(p || { id: q.id, liga: q.orig ? 'bra.1' : '' }); } }) : null,
       Object.keys(trocas).length ? el('button', { type: 'button', class: 'mt-btn', text: 'Recomeçar', onclick: () => { estado.montar[c.id] = {}; estado.montarVaga = null; render(); } }) : null));
     if (sel != null) {
       const f = FN[sel];
@@ -2426,7 +2431,38 @@
       const r = await fetch('data/janela.json?t=' + Date.now(), { cache: 'no-store' });
       JAN = r.ok ? await r.json() : { clubes: [], banco: {} };
     } catch (e) { JAN = { clubes: [], banco: {} }; }
-    if (rota().tela === 'janela') render();
+    if (['janela', 'mundo'].includes(rota().tela)) render();
+  }
+  // abre a ficha de um jogador sugerido na Janela: Série A vai para a ficha completa; os de fora, para a ficha do mercado
+  function abrirFicha(p) {
+    estado.voltarJanela = true;
+    location.hash = (p.liga === 'bra.1' ? '#jogador-' : '#mundo-') + p.id;
+  }
+  async function carregarFichasMundo() {
+    try { const r = await fetch('data/fichas_mundo.json?t=' + Date.now(), { cache: 'no-store' }); FICM = r.ok ? await r.json() : {}; } catch (e) { FICM = {}; }
+    if (rota().tela === 'mundo') render();
+  }
+  function telaMundo(app, pid) {
+    app.append(el('a', { class: 'back', href: '#janela', text: '← Janela' }));
+    if (!JAN) { app.append(el('p', { class: 'small', text: 'Carregando…' })); return; }
+    let p = null;
+    Object.values(JAN.banco || {}).some((l) => (p = l.find((y) => String(y.id) === String(pid))));
+    if (!p) { app.append(el('p', { class: 'erro', text: 'Jogador não encontrado.' })); return; }
+    if (p.liga === 'bra.1') { location.replace('#jogador-' + p.id); return; }
+    if (!FICM) { carregarFichasMundo(); }
+    const f = FICM && FICM[p.id];
+    app.append(el('header', { class: 'card jg-ficha' },
+      el('div', { class: 'dq-av av-wrap' }, avatar(p.n, p.time, p.cam, 64, p.id)),
+      el('div', null, el('h1', { class: 'jg-h1', text: p.n }),
+        el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], f ? f.f : null, p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') }))));
+    const ano = new Date().getFullYear();
+    app.append(el('a', { class: 'hl-btn', href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${p.n} ${p.time || ''} highlights ${ano}`), target: '_blank', rel: 'noopener' },
+      el('span', { class: 'hl-play', 'aria-hidden': 'true', text: '▶' }),
+      el('span', null, el('b', { text: `Highlights de ${p.n} · ${ano}` }), el('small', { text: 'Abre os vídeos no YouTube' }))));
+    if (!f) { app.append(el('p', { class: 'small', text: FICM ? 'Estatísticas indisponíveis para este jogador.' : 'Carregando estatísticas…' })); return; }
+    app.append(el('div', { class: 'card pad mw-num' },
+      [['Jogos', f.j], ['Minutos', f.mi], ['Gols', f.g], ['Assistências', f.a]].map(([k, v]) => el('div', null, el('b', { text: (v || 0).toLocaleString('pt-BR') }), el('small', { text: k })))));
+    app.append(fichaScout(p, f));
   }
   const REGIAO = { 'bra.1': 'Brasil', 'bra.2': 'Brasil', 'arg.1': 'América do Sul', 'chi.1': 'América do Sul', 'col.1': 'América do Sul',
     'ecu.1': 'América do Sul', 'per.1': 'América do Sul', 'eng.1': 'Europa', 'esp.1': 'Europa', 'ita.1': 'Europa', 'fra.1': 'Europa',
@@ -2441,7 +2477,7 @@
     let c = clubes.find((x) => String(x.id) === String(estado.janClube)) || clubes[0];
     if (estado.janModo === 'raiox') estado.janModo = 'scout';
     const modo = estado.janModo || 'scout';
-    app.append(el('div', { class: 'seg', role: 'group', 'aria-label': 'Ferramenta', style: 'margin-bottom:.8rem;grid-template-columns:1fr 1fr 1fr' },
+    app.append(el('div', { class: 'seg', role: 'group', 'aria-label': 'Ferramenta', style: 'margin-bottom:.8rem;grid-template-columns:1fr 1fr' },
       [['scout', 'Scout'], ['montar', 'Monte seu time']].map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(modo === k), text: t,
         onclick: () => { estado.janModo = k; render(); } }))));
     // escolha do clube
@@ -2496,15 +2532,16 @@
     const sug = el('div', { class: 'card jn-sug' }, el('div', { class: 'eyebrow pad', style: 'padding-bottom:.2rem', text: titulo }));
     if (!lista.length) sug.append(el('p', { class: 'small pad', text: 'Ninguém com esses filtros supera o titular atual.' }));
     lista.forEach((p, k) => {
-      const nomeEl = p.liga === 'bra.1' ? el('a', { href: '#jogador-' + p.id, text: p.n }) : el('span', { text: p.n });
-      sug.append(el('div', { class: 'jn-p jn-p-av' },
+      const nomeEl = el('span', { text: p.n });
+      sug.append(el('button', { type: 'button', class: 'jn-p jn-p-av jn-click', onclick: () => abrirFicha(p) },
         el('span', { class: 'jn-rk', text: String(k + 1) }), avatar(p.n, p.time, p.cam, 38, p.id),
         el('div', { class: 'jn-pi' },
           el('b', null, nomeEl),
           el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') }),
           p.fortes && p.fortes.length ? el('div', { class: 'jn-fortes' }, p.fortes.map((f) => el('span', { text: f }))) : null),
         el('div', { class: 'jn-nv' }, el('b', { class: corNivel(p.nivel), text: String(p.nivel) }),
-          alvo && alvo.nome ? el('small', { text: `+${p.nivel - base}` }) : el('small', { text: 'nível' }))));
+          alvo && alvo.nome ? el('small', { text: `+${p.nivel - base}` }) : el('small', { text: 'nível' })),
+        el('span', { class: 'jn-seta', 'aria-hidden': 'true', text: '›' })));
     });
     app.append(sug);
     app.append(el('p', { class: 'small jn-nota', text: 'Nível de 0 a 99: compara cada jogador com todos da mesma função (por 90 minutos) em ' +
@@ -2517,6 +2554,7 @@
     if (h.startsWith('clube-')) return { tela: 'clube', id: +h.slice(6) };
     if (h.startsWith('jogo-')) return { tela: 'jogo', id: +h.slice(5) };
     if (h.startsWith('jogador-')) return { tela: 'jogador', id: h.slice(8) };
+    if (h.startsWith('mundo-')) return { tela: 'mundo', id: h.slice(6) };
     if (h === 'artilharia') return { tela: 'jogadores' };
     if (['inicio', 'tabela', 'rodadas', 'jogadores', 'noticias', 'arbitragem', 'avisos', 'simulador', 'janela'].includes(h)) return { tela: h };
     return { tela: 'inicio' };
@@ -2536,6 +2574,7 @@
     else if (r.tela === 'rodadas') telaRodadas(app);
     else if (r.tela === 'jogadores') { telaJogadores(app); if (!P) carregarJogadores(); }
     else if (r.tela === 'jogador') telaJogador(app, r.id);
+    else if (r.tela === 'mundo') { telaMundo(app, r.id); if (!JAN) carregarJanela(); }
     else if (r.tela === 'noticias') telaNoticias(app);
     else if (r.tela === 'arbitragem') telaArbitragem(app);
     else if (r.tela === 'avisos') telaAvisos(app);
@@ -2543,7 +2582,7 @@
     else if (r.tela === 'janela') { telaJanela(app); if (!JAN) carregarJanela(); }
     else if (r.tela === 'jogo') { telaJogo(app, r.id); if (!E) carregarEstat(); }
     else telaClube(app, r.id);
-    const navKey = r.tela === 'clube' ? 'tabela' : r.tela === 'jogo' ? 'rodadas' : r.tela === 'jogador' ? 'jogadores' : r.tela;
+    const navKey = r.tela === 'clube' ? 'tabela' : r.tela === 'jogo' ? 'rodadas' : r.tela === 'jogador' ? (estado.voltarJanela ? 'janela' : 'jogadores') : r.tela === 'mundo' ? 'janela' : r.tela;
     document.querySelectorAll('[data-nav]').forEach((a) => {
       if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
