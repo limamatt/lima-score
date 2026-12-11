@@ -1,0 +1,251 @@
+"""
+Lima Score — Janela de Transferências (scout por carência).
+
+1) Dá a cada jogador (Série A e mercado mundial) um NÍVEL de 0 a 99 na sua função, comparando
+   com todos os jogadores da mesma função (percentis por 90 min) e ajustando pela força da liga.
+2) Monta o 11 provável de cada clube da Série A 2027 e acha as posições mais fracas
+   (carências) em relação à média da Série A.
+3) Guarda os melhores de cada função para o site sugerir reforços para cada carência.
+
+Entrada: data/jogadores.json, data/mercado.json, data/site.json. Saída: data/janela.json.
+"""
+import json
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+D = ROOT / "data"
+FORCA_SERIE_A = 0.80
+
+# clubes que sobem para a Série A 2027 (nome na ESPN) e os que caem
+SOBEM = ["Novorizontino", "Juventude", "Fortaleza", "Vila Nova"]
+CAEM = ["Botafogo", "Internacional", "Remo", "Chapecoense"]
+
+FUNCOES = ["Goleiro", "Zagueiro", "Lateral", "Volante", "Meia", "Ponta", "Centroavante"]
+# vagas no 11 (4-3-3 / 4-2-3-1 juntos): 1 GOL, 2 ZAG, 2 LAT, 2 VOL, 1 MEI, 2 PON, 1 CA
+VAGAS = {"Goleiro": 1, "Zagueiro": 2, "Lateral": 2, "Volante": 2, "Meia": 1, "Ponta": 2, "Centroavante": 1}
+
+# métricas de cada função: (chave, peso, rótulo) — por 90 min, salvo as taxas
+p90 = lambda k: (lambda s: 90 * (s.get(k) or 0) / max(s.get("mi") or 1, 1))
+taxa = lambda a, b, minimo: (lambda s: (s.get(a) or 0) / s[b] if (s.get(b) or 0) >= minimo else None)
+METRICAS = {
+    "Goleiro": [("defesas", 1.2, p90("df"), "defesas por jogo"),
+                ("pct_def", 1.6, lambda s: (s.get("df") or 0) / max((s.get("df") or 0) + (s.get("gs") or 0), 1) if (s.get("df") or 0) + (s.get("gs") or 0) >= 15 else None, "% de defesas"),
+                ("gs", 1.0, lambda s: -p90("gs")(s), "poucos gols sofridos"),
+                ("pct_passe", 0.6, taxa("pc", "pt", 100), "passe certo")],
+    "Zagueiro": [("desarmes", 1.0, p90("ds"), "desarmes"), ("intercept", 1.0, p90("it"), "interceptações"),
+                 ("cortes", 0.8, p90("co"), "cortes"), ("duelos", 1.2, taxa("dw", "du", 30), "duelos ganhos"),
+                 ("aereos", 0.8, p90("aw"), "bolas aéreas ganhas"), ("pct_passe", 1.0, taxa("pc", "pt", 150), "passe certo"),
+                 ("passes", 0.6, p90("pt"), "volume de passe")],
+    "Lateral": [("cruz", 1.0, p90("czc"), "cruzamentos certos"), ("decisivos", 1.0, p90("kp"), "passes decisivos"),
+                ("assist", 0.8, p90("a"), "assistências"), ("desarmes", 1.0, p90("ds"), "desarmes"),
+                ("intercept", 0.8, p90("it"), "interceptações"), ("dribles", 0.7, p90("drc"), "dribles"),
+                ("pct_passe", 0.8, taxa("pc", "pt", 150), "passe certo")],
+    "Volante": [("desarmes", 1.2, p90("ds"), "desarmes"), ("intercept", 1.0, p90("it"), "interceptações"),
+                ("duelos", 1.0, taxa("dw", "du", 30), "duelos ganhos"), ("pct_passe", 1.2, taxa("pc", "pt", 150), "passe certo"),
+                ("passes", 1.0, p90("pt"), "volume de passe"), ("decisivos", 0.5, p90("kp"), "passes decisivos")],
+    "Meia": [("decisivos", 1.4, p90("kp"), "passes decisivos"), ("assist", 1.2, p90("a"), "assistências"),
+             ("gols", 1.0, p90("g"), "gols"), ("chutes", 0.6, p90("ch"), "finalizações"),
+             ("pct_passe", 0.8, taxa("pc", "pt", 150), "passe certo"), ("passes", 0.6, p90("pt"), "volume de passe"),
+             ("dribles", 0.6, p90("drc"), "dribles")],
+    "Ponta": [("dribles", 1.2, p90("drc"), "dribles"), ("decisivos", 1.0, p90("kp"), "passes decisivos"),
+              ("gols", 1.2, p90("g"), "gols"), ("assist", 1.0, p90("a"), "assistências"),
+              ("chutes", 0.7, p90("ch"), "finalizações"), ("cruz", 0.5, p90("czc"), "cruzamentos certos")],
+    "Centroavante": [("gols", 1.8, p90("g"), "gols"), ("no_alvo", 1.0, p90("ca"), "chutes no gol"),
+                     ("chutes", 0.6, p90("ch"), "finalizações"), ("aereos", 0.6, p90("aw"), "bolas aéreas ganhas"),
+                     ("assist", 0.6, p90("a"), "assistências"), ("decisivos", 0.4, p90("kp"), "passes decisivos")],
+}
+
+
+def ler(nome, padrao):
+    try:
+        return json.loads((D / nome).read_text(encoding="utf-8"))
+    except Exception:
+        return padrao
+
+
+def funcao_estimada(pos, s):
+    """Mercado mundial: a ESPN só diz G/D/M/F. A função fina sai do perfil de números."""
+    q = lambda k: p90(k)(s)
+    if pos == "G":
+        return "Goleiro", None
+    if pos == "D":
+        return ("Lateral" if q("cz") >= 0.9 or q("drc") >= 0.45 or q("kp") >= 0.55 else "Zagueiro"), None
+    if pos == "M":
+        if q("drc") >= 1.1 and (q("cz") >= 0.7 or q("ch") >= 1.3):
+            return "Ponta", None
+        if q("ds") + q("it") >= 2.8 and q("kp") < 1.0:
+            return "Volante", None
+        return "Meia", None
+    if pos == "F":
+        return ("Ponta" if q("drc") >= 1.0 or q("cz") >= 1.0 else "Centroavante"), None
+    return None, None
+
+
+def serie_a(jog, idades):
+    """Jogadores da Série A no mesmo formato do mercado (as chaves curtas da ESPN)."""
+    M = {"jogos": "j", "minutos": "mi", "gols": "g", "assist": "a", "chutes": "ch", "no_alvo": "ca", "passes": "pt",
+         "passes_certos": "pc", "passes_chave": "kp", "cruzamentos": "cz", "cruzamentos_certos": "czc", "desarmes": "ds",
+         "desarmes_certos": "dsc", "interceptacoes": "it", "cortes": "co", "duelos_ganhos": "dw", "duelos": "du",
+         "aereos_ganhos": "aw", "dribles": "drc", "dribles_tentados": "dr", "faltas": "fc", "sofridas": "fs",
+         "amarelos": "am", "vermelhos": "vm", "defesas": "df", "gols_sofridos": "gs", "recuperacoes": "rb"}
+    out = []
+    for x in jog:
+        if not x.get("pos") or (x.get("minutos") or 0) < 450:
+            continue
+        s = {M[k]: v for k, v in x.items() if k in M and v}
+        if x.get("pos") != "Goleiro":
+            s.pop("gs", None)
+        out.append(dict(id=x["id"], n=x["nome"], f=x["pos"], lado=x.get("lado"), clube=x["clube"], i=(idades.get(x["id"]) or {}).get("i"),
+                        nac=(idades.get(x["id"]) or {}).get("nac"), liga="bra.1", forca=FORCA_SERIE_A, nota=x.get("nota"), s=s, est=False))
+    return out
+
+
+def percentil(valores, v):
+    if v is None or not valores:
+        return None
+    abaixo = sum(1 for x in valores if x < v)
+    igual = sum(1 for x in valores if x == v)
+    return (abaixo + 0.5 * igual) / len(valores)
+
+
+def escudos_promovidos():
+    """Escudos dos clubes que sobem (ESPN, Série B)."""
+    try:
+        req = urllib.request.Request("https://site.api.espn.com/apis/site/v2/sports/soccer/bra.2/teams",
+                                     headers={"User-Agent": "Mozilla/5.0"})
+        d = json.load(urllib.request.urlopen(req, timeout=20))
+        times = [t["team"] for lg in d["sports"][0]["leagues"] for t in lg["teams"]]
+        out = {}
+        for nome in SOBEM:
+            for t in times:
+                if nome.lower() in (t.get("displayName") or "").lower() or nome.lower() in (t.get("shortDisplayName") or "").lower():
+                    out[nome] = dict(escudo=((t.get("logos") or [{}])[0]).get("href"), sigla=t.get("abbreviation"))
+                    break
+        return out
+    except Exception:
+        return {}
+
+
+def main():
+    site = ler("site.json", {})
+    jog = ler("jogadores.json", {}).get("jogadores", [])
+    merc = ler("mercado.json", {"ligas": {}})
+    ligas = merc.get("ligas", {})
+    idades = {p["id"]: p for p in (ligas.get("bra.1") or {}).get("jogadores", [])}
+    times = {t["id"]: t for t in site.get("times", [])}
+
+    todos = serie_a(jog, idades)
+    ids_a = {p["id"] for p in todos}
+    for lg, L in ligas.items():
+        if lg == "bra.1":
+            continue
+        for p in L["jogadores"]:
+            if p["id"] in ids_a:
+                continue
+            f, lado = funcao_estimada(p.get("p"), p["s"])
+            if f:
+                todos.append(dict(id=p["id"], n=p["n"], f=f, lado=lado, time=p.get("t"), i=p.get("i"), nac=p.get("nac"),
+                                  liga=lg, forca=L["forca"], s=p["s"], est=True))
+
+    # nível: média ponderada dos percentis na função, ajustada pela força da liga
+    for f in FUNCOES:
+        grupo = [p for p in todos if p["f"] == f]
+        vals = {}
+        for k, w, fn, _ in METRICAS[f]:
+            vals[k] = sorted(v for v in (fn(p["s"]) for p in grupo) if v is not None)
+        for p in grupo:
+            soma = peso = 0.0
+            pct = {}
+            for k, w, fn, _ in METRICAS[f]:
+                pr = percentil(vals[k], fn(p["s"]))
+                if pr is None:
+                    continue
+                pct[k] = round(100 * pr)
+                soma += w * pr
+                peso += w
+            base = soma / peso if peso else 0
+            # amostra pequena puxa para a média; liga forte sobe, liga fraca desce
+            conf = min(1.0, (p["s"].get("mi") or 0) / 1500)
+            base = 0.5 + (base - 0.5) * (0.6 + 0.4 * conf)
+            ajuste = 0.55 + 0.45 * p["forca"] / FORCA_SERIE_A
+            p["nivel"] = max(1, min(99, round(100 * base * ajuste)))
+            p["pct"] = pct
+
+    # 11 de cada clube da Série A 2027 (quem mais jogou na função em 2026) e as carências
+    nome_id = {t["nome"]: t["id"] for t in times.values()}
+    clubes_2027 = [t for t in times.values() if t["nome"] not in CAEM]
+    por_clube = {}
+    for p in todos:
+        if p.get("clube") is not None:
+            por_clube.setdefault(p["clube"], []).append(p)
+    media = {}
+    for f in FUNCOES:
+        niveis = []
+        for t in clubes_2027:
+            g = sorted([p for p in por_clube.get(t["id"], []) if p["f"] == f], key=lambda p: -(p["s"].get("mi") or 0))[:VAGAS[f]]
+            niveis += [p["nivel"] for p in g]
+        media[f] = round(sum(niveis) / len(niveis)) if niveis else 50
+
+    def rotulo(f, lado):
+        if f == "Lateral" and lado:
+            return "Lateral-direito" if lado == "D" else "Lateral-esquerdo"
+        if f == "Ponta" and lado:
+            return "Ponta-direita" if lado == "D" else "Ponta-esquerda"
+        return f
+
+    clubes = []
+    for t in sorted(clubes_2027, key=lambda t: t["nome"]):
+        elenco = por_clube.get(t["id"], [])
+        vagas = []
+        for f in FUNCOES:
+            g = sorted([p for p in elenco if p["f"] == f], key=lambda p: -(p["s"].get("mi") or 0))
+            if f in ("Lateral", "Ponta"):
+                # um de cada lado, quando o lado é conhecido
+                tit = []
+                for lado in ("D", "E"):
+                    c = next((p for p in g if p.get("lado") == lado and p not in tit), None) or next((p for p in g if p not in tit), None)
+                    tit.append(c)
+                lados = ["D", "E"]
+            else:
+                tit = g[:VAGAS[f]] + [None] * (VAGAS[f] - len(g[:VAGAS[f]]))
+                lados = [None] * VAGAS[f]
+            for p, lado in zip(tit, lados):
+                nv = p["nivel"] if p else 0
+                fraco = None
+                if p:
+                    piores = sorted(((v, k) for k, v in p["pct"].items()), key=lambda x: x[0])[:2]
+                    rot = {k: r for k, _, _, r in METRICAS[f]}
+                    fraco = [rot[k] for v, k in piores if v < 40]
+                vagas.append(dict(f=f, rotulo=rotulo(f, lado), lado=lado, id=p["id"] if p else None, nome=p["n"] if p else None,
+                                  nivel=nv, media=media[f], gap=media[f] - nv, fraco=fraco))
+        car = sorted([v for v in vagas if v["gap"] > 0], key=lambda v: -v["gap"])[:3]
+        clubes.append(dict(id=t["id"], nome=t["nome"], sigla=t["sigla"], escudo=t["escudo"], vagas=vagas,
+                           carencias=[vagas.index(v) for v in car], dados=True))
+    esc = escudos_promovidos()
+    for nome in SOBEM:
+        clubes.append(dict(id="sobe-" + nome.lower().replace(" ", "-"), nome=nome, sigla=(esc.get(nome) or {}).get("sigla") or nome[:3].upper(),
+                           escudo=(esc.get(nome) or {}).get("escudo"), vagas=[], carencias=[], dados=False))
+
+    # banco de candidatos: os melhores de cada função (o site filtra por idade, região e clube)
+    NOME_LIGA = {lg: L["nome"] for lg, L in ligas.items()}
+    NOME_LIGA["bra.1"] = "Brasil (Série A)"
+    banco = {}
+    for f in FUNCOES:
+        g = sorted([p for p in todos if p["f"] == f], key=lambda p: -p["nivel"])[:220]
+        rot = {k: r for k, _, _, r in METRICAS[f]}
+        banco[f] = [dict(id=p["id"], n=p["n"], i=p.get("i"), nac=p.get("nac"), liga=p["liga"], lado=p.get("lado"),
+                         clube=p.get("clube"), time=p.get("time") or (times.get(p.get("clube")) or {}).get("nome"),
+                         nivel=p["nivel"], est=p["est"], mi=p["s"].get("mi"), j=p["s"].get("j"),
+                         fortes=[rot[k] for k, v in sorted(p["pct"].items(), key=lambda x: -x[1])[:3] if v >= 70]) for p in g]
+    saida = dict(atualizado=merc.get("atualizado"), media=media, clubes=clubes, banco=banco, ligas=NOME_LIGA,
+                 total=len(todos))
+    (D / "janela.json").write_text(json.dumps(saida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Janela: {len(todos)} jogadores avaliados, {len(clubes)} clubes.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        print(f"Erro na janela: {e.__class__.__name__}: {e}")

@@ -20,7 +20,7 @@ SITE = ROOT / "data" / "site.json"
 NOTICIAS = ROOT / "data" / "noticias.json"
 ARQUIVOS = ["data/site.json", "data/noticias.json", "data/videos.json", "data/estatisticas.json", "data/lives.json",
             "data/escalacoes.json", "data/jogadores.json", "data/vagas.json", "data/provaveis_ge.json", "data/arbitros_cbf.json", "data/gols_avisados.json", "data/cartola.json",
-            "data/detalhes.json"]
+            "data/detalhes.json", "data/janela.json"]
 DURACAO_MAX = int(5.5 * 3600)  # fica ligado enquanto houver jogo (limite de segurança: 5h30)
 INTERVALO = 30              # segundos entre conferências durante os jogos
 ESPACO_ENTRE_PUBLICACOES = 6 * 60  # site completo: no máximo a cada 6 min durante os jogos
@@ -158,6 +158,7 @@ def main():
         t0 = time.time()
         rodar("estatisticas.py")        # posse, finalizações, cartões e lances (ESPN), a cada volta
         rodar("detalhes.py")            # passes, desarmes e duelos de cada jogador (jogos encerrados)
+        rodar("janela.py")              # Janela de Transferências: carências e reforços
         if volta % 3 == 0 and (volta == 0 or jogo_rolando()):
             rodar("videos.py")          # melhores momentos e gols (a cada ~3 min no modo ao vivo)
         if volta % 2 == 0:

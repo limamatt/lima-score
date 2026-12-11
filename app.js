@@ -9,6 +9,7 @@
   let T = {};             // times por id
   let E = null;           // estatísticas e lances dos jogos
   let P = null;           // jogadores (números da temporada, ESPN)
+  let JAN = null;         // janela de transferências (data/janela.json)
   let estado = { rodada: null, artilharia: 'clube', tabela: 'classificacao', clubeNoticias: 'todos', arb: 'arbitros', arbClube: null, arbAberto: null, cen: null, pano: 'titulo' };
 
   // ---------- utilidades
@@ -2214,13 +2215,101 @@
       el('p', { text: 'A cada gol chega um aviso com o placar, o minuto e quem marcou. Gol anulado pelo VAR também avisa. Toque no aviso para abrir o jogo no Lima Score.' })));
   }
 
+  // ---------- Janela de Transferências: scout por carência ----------
+  async function carregarJanela() {
+    try {
+      const r = await fetch('data/janela.json?t=' + Date.now(), { cache: 'no-store' });
+      JAN = r.ok ? await r.json() : { clubes: [], banco: {} };
+    } catch (e) { JAN = { clubes: [], banco: {} }; }
+    if (rota().tela === 'janela') render();
+  }
+  const REGIAO = { 'bra.1': 'Brasil', 'bra.2': 'Brasil', 'arg.1': 'América do Sul', 'chi.1': 'América do Sul', 'col.1': 'América do Sul',
+    'ecu.1': 'América do Sul', 'per.1': 'América do Sul', 'eng.1': 'Europa', 'esp.1': 'Europa', 'ita.1': 'Europa', 'fra.1': 'Europa',
+    'por.1': 'Europa', 'bel.1': 'Europa', 'usa.1': 'Outras', 'mex.1': 'Outras', 'ksa.1': 'Outras' };
+  const corNivel = (n) => (n >= 75 ? 'n-top' : n >= 60 ? 'n-bom' : n >= 45 ? 'n-med' : 'n-baixo');
+  function telaJanela(app) {
+    app.append(el('div', { class: 'eyebrow', text: 'Janela de Transferências 2027' }), el('h1', { class: 'jn-h1', text: 'Scout por carência' }),
+      el('p', { class: 'small jn-sub', text: 'Escolha o clube: o robô mostra as posições mais fracas do time e quem, no Brasil e no mundo, mais melhoraria cada uma.' }));
+    if (!JAN) { app.append(el('p', { class: 'small', text: 'Carregando o mercado…' })); return; }
+    const clubes = JAN.clubes || [];
+    if (!clubes.length) { app.append(el('p', { class: 'small', text: 'O mercado ainda está sendo montado. Volte em alguns minutos.' })); return; }
+    let c = clubes.find((x) => String(x.id) === String(estado.janClube)) || clubes[0];
+    // escolha do clube
+    const fila = el('div', { class: 'jn-clubes', role: 'tablist' });
+    clubes.forEach((x) => fila.append(el('button', { type: 'button', class: 'jn-cl' + (x === c ? ' on' : ''), title: x.nome, 'aria-label': x.nome,
+      onclick: () => { estado.janClube = x.id; estado.janVaga = null; estado.janFuncao = null; render(); } },
+      x.escudo ? el('img', { src: x.escudo, alt: '', width: 30, height: 30, loading: 'lazy' }) : el('span', { class: 'jn-ini', text: x.sigla }),
+      el('small', { text: x.sigla }))));
+    app.append(fila);
+    // carências
+    const vagas = c.vagas || [];
+    const car = (c.carencias || []).map((i) => vagas[i]);
+    let alvo = estado.janVaga != null ? vagas[estado.janVaga] : null;
+    if (!alvo && !estado.janFuncao) alvo = car[0] || null;
+    const funcao = alvo ? alvo.f : (estado.janFuncao || 'Centroavante');
+    const bloco = el('div', { class: 'card pad jn-car' },
+      el('div', { class: 'jn-car-h' }, c.escudo ? el('img', { src: c.escudo, alt: '', width: 34, height: 34 }) : null,
+        el('div', null, el('b', { text: c.nome }), el('div', { class: 'small', text: c.dados ? 'Posições mais fracas em relação à média da Série A' : 'Sobe da Série B: ainda sem números de Série A' }))));
+    if (c.dados && car.length) {
+      car.forEach((v) => {
+        const i = vagas.indexOf(v);
+        bloco.append(el('button', { type: 'button', class: 'jn-v' + (alvo === v ? ' on' : ''), onclick: () => { estado.janVaga = i; estado.janFuncao = null; render(); } },
+          el('div', { class: 'jn-v-t' }, el('b', { text: v.rotulo }), el('span', { class: 'jn-gap', text: `−${v.gap} da média` })),
+          el('div', { class: 'jn-barras' },
+            el('div', { class: 'jn-bar' }, el('span', { text: v.nome ? 'Titular' : 'Sem titular' }), el('i', null, el('em', { class: corNivel(v.nivel), style: `width:${v.nivel}%` })), el('b', { text: String(v.nivel) })),
+            el('div', { class: 'jn-bar media' }, el('span', { text: 'Média' }), el('i', null, el('em', { style: `width:${v.media}%` })), el('b', { text: String(v.media) }))),
+          el('div', { class: 'small', text: (v.nome ? v.nome : 'Nenhum jogador do elenco atuou aqui') + (v.fraco && v.fraco.length ? ` · fraco em ${v.fraco.join(' e ')}` : '') })));
+      });
+    } else if (c.dados) {
+      bloco.append(el('p', { class: 'small', text: 'Nenhuma posição abaixo da média da Série A. Escolha uma posição abaixo para buscar reforços.' }));
+    } else {
+      bloco.append(el('p', { class: 'small', text: 'O clube jogou a Série B em 2026, e a ESPN não tem os números dessa temporada. Escolha uma posição abaixo para buscar reforços.' }));
+    }
+    app.append(bloco);
+    // buscar por posição
+    const FN = ['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Ponta', 'Centroavante'];
+    app.append(el('div', { class: 'jn-lbl', text: 'Ou escolha a posição' }),
+      el('div', { class: 'jn-fn' }, FN.map((f) => el('button', { type: 'button', class: f === funcao ? 'on' : '', onclick: () => { estado.janFuncao = f; estado.janVaga = -1; render(); }, text: f }))));
+    // filtros
+    const idade = estado.janIdade || 'todas', reg = estado.janRegiao || 'Todas';
+    const chip = (grupo, val, rot, atual) => el('button', { type: 'button', class: val === atual ? 'on' : '', text: rot, onclick: () => { estado[grupo] = val; render(); } });
+    app.append(el('div', { class: 'jn-filtros' },
+      el('div', null, el('span', { text: 'Idade' }), chip('janIdade', 'todas', 'Todas', idade), chip('janIdade', '23', 'Até 23', idade), chip('janIdade', '28', 'Até 28', idade), chip('janIdade', '31', 'Até 31', idade)),
+      el('div', null, el('span', { text: 'Onde' }), ['Todas', 'Brasil', 'América do Sul', 'Europa', 'Outras'].map((r) => chip('janRegiao', r, r, reg)))));
+    // sugestões
+    const base = alvo ? alvo.nivel : 0;
+    let lista = ((JAN.banco || {})[funcao] || []).filter((p) => String(p.clube) !== String(c.id) && p.nivel > base);
+    if (alvo && alvo.lado && (funcao === 'Lateral' || funcao === 'Ponta')) lista = lista.filter((p) => !p.lado || p.lado === alvo.lado);
+    if (idade !== 'todas') lista = lista.filter((p) => p.i && p.i <= +idade);
+    if (reg !== 'Todas') lista = lista.filter((p) => REGIAO[p.liga] === reg);
+    lista = lista.slice(0, 10);
+    const titulo = alvo ? `Reforços para ${alvo.rotulo.toLowerCase()}` : `Melhores ${funcao.toLowerCase()}s do mercado`;
+    const sug = el('div', { class: 'card jn-sug' }, el('div', { class: 'eyebrow pad', style: 'padding-bottom:.2rem', text: titulo }));
+    if (!lista.length) sug.append(el('p', { class: 'small pad', text: 'Ninguém com esses filtros supera o titular atual.' }));
+    lista.forEach((p, k) => {
+      const nomeEl = p.liga === 'bra.1' ? el('a', { href: '#jogador-' + p.id, text: p.n }) : el('span', { text: p.n });
+      sug.append(el('div', { class: 'jn-p' },
+        el('span', { class: 'jn-rk', text: String(k + 1) }),
+        el('div', { class: 'jn-pi' },
+          el('b', null, nomeEl, p.est ? el('small', { class: 'jn-est', title: 'Posição estimada pelos números', text: 'pos. estimada' }) : null),
+          el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') }),
+          p.fortes && p.fortes.length ? el('div', { class: 'jn-fortes' }, p.fortes.map((f) => el('span', { text: f }))) : null),
+        el('div', { class: 'jn-nv' }, el('b', { class: corNivel(p.nivel), text: String(p.nivel) }),
+          alvo && alvo.nome ? el('small', { text: `+${p.nivel - base}` }) : el('small', { text: 'nível' }))));
+    });
+    app.append(sug);
+    app.append(el('p', { class: 'small jn-nota', text: 'Nível de 0 a 99: compara cada jogador com todos da mesma função (por 90 minutos) em ' +
+      `${(JAN.total || 0).toLocaleString('pt-BR')} jogadores de ${Object.keys(JAN.ligas || {}).length} ligas, com ajuste pela força da liga. ` +
+      'Na Série A, a posição vem do esquema de cada jogo; no exterior, é estimada pelos números. Dados: ESPN. Mercado atualizado toda semana.' }));
+  }
+
   function rota() {
     const h = (location.hash || '#inicio').slice(1);
     if (h.startsWith('clube-')) return { tela: 'clube', id: +h.slice(6) };
     if (h.startsWith('jogo-')) return { tela: 'jogo', id: +h.slice(5) };
     if (h.startsWith('jogador-')) return { tela: 'jogador', id: h.slice(8) };
     if (h === 'artilharia') return { tela: 'jogadores' };
-    if (['inicio', 'tabela', 'rodadas', 'jogadores', 'noticias', 'arbitragem', 'avisos', 'simulador'].includes(h)) return { tela: h };
+    if (['inicio', 'tabela', 'rodadas', 'jogadores', 'noticias', 'arbitragem', 'avisos', 'simulador', 'janela'].includes(h)) return { tela: h };
     return { tela: 'inicio' };
   }
   window.addEventListener('error', () => {
@@ -2242,6 +2331,7 @@
     else if (r.tela === 'arbitragem') telaArbitragem(app);
     else if (r.tela === 'avisos') telaAvisos(app);
     else if (r.tela === 'simulador') telaSimulador(app);
+    else if (r.tela === 'janela') { telaJanela(app); if (!JAN) carregarJanela(); }
     else if (r.tela === 'jogo') { telaJogo(app, r.id); if (!E) carregarEstat(); }
     else telaClube(app, r.id);
     const navKey = r.tela === 'clube' ? 'tabela' : r.tela === 'jogo' ? 'rodadas' : r.tela === 'jogador' ? 'jogadores' : r.tela;
