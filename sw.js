@@ -1,5 +1,5 @@
 // Service worker simples: sempre busca na internet. Só usa a cópia guardada se estiver sem conexão.
-const CACHE = 'termometro-v11111111111120';
+const CACHE = 'termometro-v111111111111120';
 const BASE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'assets/icon-192.png', 'assets/logo.svg'];
 
 self.addEventListener('install', (e) => {

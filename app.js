@@ -12,6 +12,7 @@
   let JAN = null;         // janela de transferências (data/janela.json)
   let FIC = null;         // ficha estilo scout de cada jogador (data/fichas.json)
   let HL = null;          // vídeo de highlights de cada jogador (data/highlights.json)
+  let FOTOS = {};         // fotos com licença livre (Wikimedia Commons): data/fotos.json
   let estado = { rodada: null, artilharia: 'clube', tabela: 'classificacao', clubeNoticias: 'todos', arb: 'arbitros', arbClube: null, arbAberto: null, cen: null, pano: 'titulo' };
 
   // ---------- utilidades
@@ -1381,8 +1382,10 @@
     const goleiro = GRUPO_POS(x.pos) === 0;
     const iniciais = (x.nome || '?').split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
     app.append(el('header', { class: 'card jg-ficha' },
-      el('div', { class: 'dq-av av-wrap' }, avatar(x.nome, t ? t.nome : '', x.camisa, 64), escudo(x.clube, 'md')),
+      el('div', { class: 'dq-av av-wrap' }, avatar(x.nome, t ? t.nome : '', x.camisa, 64, x.id), escudo(x.clube, 'md')),
       el('div', null, el('h1', { class: 'jg-h1', text: x.nome }), x.nomeCompleto ? el('div', { class: 'jg-nc', text: x.nomeCompleto }) : null,
+        FOTOS[x.id] ? el('a', { class: 'jg-cred', href: FOTOS[x.id].p || 'https://commons.wikimedia.org', target: '_blank', rel: 'noopener',
+          text: `Foto: ${FOTOS[x.id].a} · ${FOTOS[x.id].l} · Wikimedia Commons` }) : null,
         el('div', { class: 'small' }, el('a', { href: '#clube-' + x.clube, text: t ? t.nome : '' }), x.pos ? ` · ${posNome(x)}` : '', x.camisa ? ` · camisa ${x.camisa}` : ''))));
     // melhores momentos: busca no YouTube pelo nome, clube e ano (o vídeo fica no YouTube, não no site)
     const ano = (D.temporada && D.temporada.inicio ? D.temporada.inicio.slice(0, 4) : new Date().getFullYear());
@@ -2307,7 +2310,7 @@
       const cls = 'mt-j' + (trocas[i] ? ' novo' : '') + (sel === i ? ' sel' : '') + (p.vazio ? ' vazio' : '');
       campo.append(el('button', { type: 'button', class: cls, style: `left:${XY[i][0]}%;top:${XY[i][1]}%`,
         onclick: () => { estado.montarVaga = sel === i ? null : i; render(); } },
-        p.vazio ? el('span', { class: 'mt-nv vz', text: '?' }) : el('span', { class: 'mt-avw' }, avatar(p.n, p.time || c.nome, p.cam, 44), el('i', { class: 'mt-sel ' + corNivel(p.nivel), text: String(p.nivel) })),
+        p.vazio ? el('span', { class: 'mt-nv vz', text: '?' }) : el('span', { class: 'mt-avw' }, avatar(p.n, p.time || c.nome, p.cam, 44, p.id), el('i', { class: 'mt-sel ' + corNivel(p.nivel), text: String(p.nivel) })),
         el('b', { text: p.vazio ? 'Vaga' : (p.n || '').split(' ').slice(-1)[0] }), el('small', { text: ROT[i] })));
     });
     app.append(campo);
@@ -2328,7 +2331,7 @@
       if (trocas[sel]) pane.append(el('button', { type: 'button', class: 'mt-volta', text: `↺ Voltar para ${orig[sel].n || 'a vaga vazia'}`, onclick: () => { delete trocas[sel]; estado.montarVaga = null; render(); } }));
       lista.forEach((p, k) => pane.append(el('button', { type: 'button', class: 'jn-p mt-op', onclick: () => {
         trocas[sel] = { id: p.id, n: p.n, nivel: p.nivel, f, cam: p.cam, time: p.time }; estado.montarVaga = null; render(); } },
-        el('span', { class: 'jn-rk', text: String(k + 1) }), avatar(p.n, p.time, p.cam, 38),
+        el('span', { class: 'jn-rk', text: String(k + 1) }), avatar(p.n, p.time, p.cam, 38, p.id),
         el('div', { class: 'jn-pi' }, el('b', null, p.n),
           el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') })),
         el('div', { class: 'jn-nv' }, el('b', { class: corNivel(p.nivel), text: String(p.nivel) }),
@@ -2355,7 +2358,23 @@
   }
   // claro ou escuro? (para o número ficar legível)
   const claro = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return false; const n = parseInt(m[1], 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 170; };
-  function avatar(nome, clube, numero, tam) {
+  fetch('data/fotos.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then((f) => { FOTOS = f || {}; if (Object.keys(FOTOS).length) render(); }).catch(() => {});
+  function avatar(nome, clube, numero, tam, id) {
+    const foto = id && FOTOS[id];
+    if (foto) {
+      const w = document.createElement('span');
+      w.className = 'av av-foto';
+      w.style.width = w.style.height = (tam || 40) + 'px';
+      const img = document.createElement('img');
+      img.src = foto.u; img.alt = nome || ''; img.loading = 'lazy'; img.decoding = 'async';
+      img.title = `Foto: ${foto.a} · ${foto.l} · Wikimedia Commons`;
+      img.onerror = () => { w.replaceWith(avatarDesenho(nome, clube, numero, tam)); };
+      w.append(img);
+      return w;
+    }
+    return avatarDesenho(nome, clube, numero, tam);
+  }
+  function avatarDesenho(nome, clube, numero, tam) {
     const [c1, c2] = coresDe(clube);
     const num = String(numero || '').replace(/\D/g, '').slice(0, 2);
     const ini = (nome || '?').split(/\s+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase().replace(/[^A-ZÀ-Ú]/g, '');
@@ -2452,7 +2471,7 @@
     lista.forEach((p, k) => {
       const nomeEl = p.liga === 'bra.1' ? el('a', { href: '#jogador-' + p.id, text: p.n }) : el('span', { text: p.n });
       sug.append(el('div', { class: 'jn-p jn-p-av' },
-        el('span', { class: 'jn-rk', text: String(k + 1) }), avatar(p.n, p.time, p.cam, 38),
+        el('span', { class: 'jn-rk', text: String(k + 1) }), avatar(p.n, p.time, p.cam, 38, p.id),
         el('div', { class: 'jn-pi' },
           el('b', null, nomeEl),
           el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') }),
