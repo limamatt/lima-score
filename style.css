@@ -940,3 +940,13 @@ a.back{color:var(--good)}
 .mt-j.novo .mt-avw{border-color:#ffd60a;box-shadow:0 0 0 3px rgba(255,214,10,.5)}
 .mt-j.sel .mt-avw{border-color:#0a84ff;box-shadow:0 0 0 4px rgba(10,132,255,.5);transform:scale(1.1)}
 .mt-nv.vz{background:rgba(255,255,255,.25)!important;border-style:dashed}
+/* ficha: contraste — texto escuro nos quadrados amarelos e números mais claros no modo escuro */
+.fx-t.p-med,.fx-p.p-med{color:#3d2c00!important}
+.fx-t.p-bom,.fx-p.p-bom{color:#06381a!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fx-atr b.p-top{color:#30d158}
+  :root:not([data-theme="light"]) .fx-atr b.p-bom{color:#5fe07f}
+  :root:not([data-theme="light"]) .fx-atr b.p-med{color:#ffd60a}
+  :root:not([data-theme="light"]) .fx-atr b.p-baixo{color:#ff9f0a}
+  :root:not([data-theme="light"]) .fx-atr b.p-ruim{color:#ff6961}}
+:root[data-theme="dark"] .fx-atr b.p-top{color:#30d158}:root[data-theme="dark"] .fx-atr b.p-bom{color:#5fe07f}
+:root[data-theme="dark"] .fx-atr b.p-med{color:#ffd60a}:root[data-theme="dark"] .fx-atr b.p-baixo{color:#ff9f0a}:root[data-theme="dark"] .fx-atr b.p-ruim{color:#ff6961}
