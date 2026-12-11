@@ -890,3 +890,37 @@ a{color:inherit}
 .mt-volta{margin:.3rem 1rem .5rem;align-self:flex-start}
 .mt-op{width:100%;border:0;border-top:.5px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .jn-nv small.neg{color:var(--bad)}
+
+/* ===== Apple com as cores do Lima Score =====
+   Mantém fonte, cartões arredondados, sombras e controles do iOS, e devolve o verde-gramado,
+   o amarelo e as cores de cada zona. */
+:root{
+  --pitch:#0f5132; --pitch-2:#0b3f27; --pitch-ink:#ffffff; --chalk:#ffffff;
+  --accent:#e8b400; --accent-ink:#2a2000; --link:#0f5132;
+  --good:#1d8a4e; --info:#2a6fd6; --teal:#14857f; --warn:#c77700; --bad:#c62f2f;
+  --verde-vidro:rgba(15,81,50,.9);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --pitch:#14653f; --pitch-2:#0d3f28; --pitch-ink:#ffffff; --chalk:#ffffff; --accent:#f2c335; --link:#3fbf74;
+  --good:#3fbf74; --info:#6ea4f5; --teal:#3cbdb5; --warn:#e59a2f; --bad:#ef5b5b; --verde-vidro:rgba(13,63,40,.88)}}
+:root[data-theme="dark"]{--pitch:#14653f; --pitch-2:#0d3f28; --pitch-ink:#ffffff; --chalk:#ffffff; --accent:#f2c335; --link:#3fbf74;
+  --good:#3fbf74; --info:#6ea4f5; --teal:#3cbdb5; --warn:#e59a2f; --bad:#ef5b5b; --verde-vidro:rgba(13,63,40,.88)}
+/* barra do topo verde, translúcida */
+.topbar{background:var(--verde-vidro)!important;color:#fff!important;border-bottom:0!important}
+.brand-txt small{color:rgba(255,255,255,.75)!important}
+.sino{color:#fff!important}
+.tabs-top a{color:#fff!important}
+.tabs-top a[aria-current="page"]{background:rgba(255,255,255,.18)!important;color:#fff!important}
+/* aba ativa em verde */
+.tabs-bottom a[aria-current="page"]{color:var(--good)!important}
+/* topo da página inicial em verde com o amarelo */
+.hero{background:linear-gradient(150deg,#14653f,#0b3f27)!important;color:#fff!important}
+.hero .eyebrow,.hero-rod{color:var(--accent)!important}
+/* títulos de seção pequenos coloridos */
+.eyebrow{color:var(--good)!important;font-weight:700!important}
+.hero .eyebrow{color:var(--accent)!important}
+/* seletor ativo: verde (iOS, só que com a cor do site) */
+.seg button[aria-pressed="true"],.seg button.on,.seg button[aria-selected="true"]{background:var(--pitch)!important;color:#fff!important;box-shadow:0 2px 6px rgba(15,81,50,.25)!important}
+.jn-fn button.on,.jn-filtros button.on,.rounds button[aria-pressed="true"],.rounds .on{background:var(--pitch)!important;border-color:var(--pitch)!important;color:#fff!important}
+.tabs-top a[aria-current="page"]{box-shadow:none}
+a.back{color:var(--good)}

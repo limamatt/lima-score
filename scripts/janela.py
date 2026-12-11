@@ -264,7 +264,14 @@ def main():
                     fraco = [rot[k] for v, k in piores if v < 40]
                 vagas.append(dict(f=f, rotulo=rotulo(f, lado), lado=lado, id=p["id"] if p else None, nome=p["n"] if p else None,
                                   nivel=nv, media=media[f], gap=media[f] - nv, fraco=fraco))
-        car = sorted([v for v in vagas if v["gap"] > 0], key=lambda v: -v["gap"])[:3]
+        # esquema sem essa posição (ex.: sem pontas): a vaga fica com quem mais jogou e ainda não está no 11
+        usados = {v["id"] for v in vagas if v["id"]}
+        sobra = sorted([p for p in elenco if p["id"] not in usados and p["f"] != "Goleiro"], key=lambda p: -(p["s"].get("mi") or 0))
+        for v in vagas:
+            if not v["id"] and sobra:
+                p = sobra.pop(0)
+                v.update(id=p["id"], nome=p["n"], nivel=p["nivel"], gap=v["media"] - p["nivel"], fraco=None, improvisado=p["f"])
+        car = sorted([v for v in vagas if v["gap"] > 0 and not v.get("improvisado")], key=lambda v: -v["gap"])[:3]
         clubes.append(dict(id=t["id"], nome=t["nome"], sigla=t["sigla"], escudo=t["escudo"], vagas=vagas,
                            carencias=[vagas.index(v) for v in car], dados=True, pts26=t.get("pts")))
     # pontos esperados: reta que liga o nível médio do 11 aos pontos de 2026 (os 20 clubes)
