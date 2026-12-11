@@ -200,8 +200,8 @@ ESQUEMAS = {}
 ATIVOS = {}
 
 
-def minutos_recentes(site, todos, n=10):
-    """Quantas vezes cada jogador começou como titular em cada função (e lado) na temporada toda.
+def minutos_recentes(site, todos, n=10, n_tit=7):
+    """Quantas vezes cada jogador começou como titular em cada função (e lado) nos últimos n_tit jogos do clube.
     A função de cada jogo sai do esquema tático daquele jogo. Valor = titularidades x 1000 + minutos (desempate).
     Também guarda o esquema dos últimos n jogos e quem esteve nas listas desses jogos (ainda no clube)."""
     import sys
@@ -232,7 +232,7 @@ def minutos_recentes(site, todos, n=10):
             if recente and form and len(comp) == 11:
                 ESQUEMAS.setdefault(clube, []).append((form, tuple(sorted(comp))))
             for p in lista:
-                if not p.get("titular"):
+                if not p.get("titular") or contados[clube] > n_tit:   # titularidade: só os últimos n_tit jogos
                     continue
                 f, ld = classe_posicao(p.get("pos_espn"), form, linha)
                 if not f:
@@ -332,7 +332,7 @@ def main():
         for f in FUNCOES:
             if not qtd.get(f):
                 continue
-            # titular = quem mais começou jogando nessa função na temporada (entre quem ainda está no clube)
+            # titular = quem mais começou jogando nessa função nos últimos 7 jogos (entre quem ainda está no clube)
             mf = lambda p, lado=None: rec.get(p["id"], {}).get((f, lado)) or 0
             g = sorted([p for p in elenco if p["id"] not in no11 and mf(p) > 0], key=lambda p: (-mf(p), -(p["s"].get("mi") or 0)))
             g += sorted([p for p in elenco if p["id"] not in no11 and p["f"] == f and p not in g], key=lambda p: -(p["s"].get("mi") or 0))

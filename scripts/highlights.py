@@ -5,6 +5,7 @@ A busca do YouTube custa 100 unidades da cota grátis (10.000 por dia), então o
 no máximo LIMITE jogadores por dia, começando por quem mais jogou, e renova cada um a cada 21 dias.
 Grava data/highlights.json: {id_do_jogador: {v: id_do_vídeo, t: título, d: data, em: dia da busca}}.
 """
+import html
 import json
 import os
 import time
@@ -61,7 +62,7 @@ def main():
         chaves |= {norm(nome.split()[-1])}
         escolha = next((i for i in itens if any(k and k in norm(i["snippet"]["title"]) for k in chaves)), None)
         if escolha:
-            dados[x["id"]] = dict(v=escolha["id"]["videoId"], t=escolha["snippet"]["title"][:120],
+            dados[x["id"]] = dict(v=escolha["id"]["videoId"], t=html.unescape(escolha["snippet"]["title"])[:120],
                                   d=escolha["snippet"]["publishedAt"][:10], em=hoje)
         else:
             dados[x["id"]] = dict(v=None, em=hoje)
