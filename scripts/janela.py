@@ -91,7 +91,7 @@ def serie_a(jog, idades):
          "amarelos": "am", "vermelhos": "vm", "defesas": "df", "gols_sofridos": "gs", "recuperacoes": "rb"}
     out = []
     for x in jog:
-        if not x.get("pos") or (x.get("minutos") or 0) < 450:
+        if not x.get("pos") or (x.get("minutos") or 0) < 180:
             continue
         s = {M[k]: v for k, v in x.items() if k in M and v}
         if x.get("pos") != "Goleiro":
@@ -171,6 +171,42 @@ def fichas(todos):
     (D / "fichas.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def minutos_recentes(site, todos, n=6):
+    """Minutos de cada jogador em cada função (e lado) nos últimos n jogos do clube.
+    A função de cada jogo sai do esquema tático daquele jogo; quem entrou do banco conta na função de costume."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from update import classe_posicao
+    esc = ler("escalacoes.json", {})
+    est = ler("estatisticas.json", {}).get("jogos", {})
+    funcao = {p["id"]: (p["f"], p.get("lado")) for p in todos if p["liga"] == "bra.1"}
+    jogos = sorted([j for j in site.get("jogos", []) if j["status"] == "FINISHED" and str(j["id"]) in esc], key=lambda j: j["data"], reverse=True)
+    out, contados = {}, {}
+    for j in jogos:
+        for lado_t, clube in (("casa", j["casa"]), ("fora", j["fora"])):
+            if contados.get(clube, 0) >= n:
+                continue
+            contados[clube] = contados.get(clube, 0) + 1
+            lista = esc[str(j["id"])].get(lado_t) or []
+            form = (((est.get(str(j["id"])) or {}).get("escalacao") or {}).get(lado_t) or {}).get("formacao")
+            linha = {(p.get("pos_espn") or "").lower() for p in lista if p.get("titular")}
+            for p in lista:
+                mins = p.get("minutos") or 0
+                if not mins:
+                    continue
+                if p.get("titular"):
+                    f, ld = classe_posicao(p.get("pos_espn"), form, linha)
+                else:
+                    f, ld = funcao.get(p["id"], (None, None))
+                if not f:
+                    continue
+                d = out.setdefault(clube, {}).setdefault(p["id"], {})
+                d[(f, None)] = d.get((f, None), 0) + mins
+                if ld:
+                    d[(f, ld)] = d.get((f, ld), 0) + mins
+    return out
+
+
 def main():
     site = ler("site.json", {})
     jog = ler("jogadores.json", {}).get("jogadores", [])
@@ -239,22 +275,30 @@ def main():
             return "Ponta-direita" if lado == "D" else "Ponta-esquerda"
         return f
 
+    recentes = minutos_recentes(site, todos)
     clubes = []
     for t in sorted(times.values(), key=lambda t: t["nome"]):
         elenco = por_clube.get(t["id"], [])
+        rec = recentes.get(t["id"], {})
         vagas = []
+        no11 = set()
         for f in FUNCOES:
-            g = sorted([p for p in elenco if p["f"] == f], key=lambda p: -(p["s"].get("mi") or 0))
+            # titular = quem mais jogou nessa função nos últimos 6 jogos; sem ninguém, quem mais jogou na temporada
+            mf = lambda p, lado=None: rec.get(p["id"], {}).get((f, lado)) or 0
+            g = sorted([p for p in elenco if p["id"] not in no11 and mf(p) > 0], key=lambda p: (-mf(p), -(p["s"].get("mi") or 0)))
+            g += sorted([p for p in elenco if p["id"] not in no11 and p["f"] == f and p not in g], key=lambda p: -(p["s"].get("mi") or 0))
             if f in ("Lateral", "Ponta"):
                 # um de cada lado, quando o lado é conhecido
                 tit = []
                 for lado in ("D", "E"):
-                    c = next((p for p in g if p.get("lado") == lado and p not in tit), None) or next((p for p in g if p not in tit), None)
+                    lad = sorted([p for p in g if mf(p, lado) > 0 and p not in tit], key=lambda p: -mf(p, lado))
+                    c = (lad[0] if lad else None) or next((p for p in g if p.get("lado") == lado and p not in tit), None) or next((p for p in g if p not in tit), None)
                     tit.append(c)
                 lados = ["D", "E"]
             else:
                 tit = g[:VAGAS[f]] + [None] * (VAGAS[f] - len(g[:VAGAS[f]]))
                 lados = [None] * VAGAS[f]
+            no11 |= {p["id"] for p in tit if p}
             for p, lado in zip(tit, lados):
                 nv = p["nivel"] if p else 0
                 fraco = None
@@ -293,7 +337,7 @@ def main():
     NOME_LIGA["bra.1"] = "Brasil (Série A)"
     banco = {}
     for f in FUNCOES:
-        g = sorted([p for p in todos if p["f"] == f], key=lambda p: -p["nivel"])[:220]
+        g = sorted([p for p in todos if p["f"] == f and (p["s"].get("mi") or 0) >= 450], key=lambda p: -p["nivel"])[:220]
         rot = {k: r for k, _, _, r in METRICAS[f]}
         banco[f] = [dict(id=p["id"], n=p["n"], i=p.get("i"), nac=p.get("nac"), liga=p["liga"], lado=p.get("lado"),
                          clube=p.get("clube"), time=p.get("time") or (times.get(p.get("clube")) or {}).get("nome"),
