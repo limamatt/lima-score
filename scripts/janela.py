@@ -127,6 +127,50 @@ def escudos_promovidos():
         return {}
 
 
+IND = [  # (chave, rótulo, função valor, formato)
+    ("g", "Gols", p90("g"), 2), ("ch", "Finalizações", p90("ch"), 2), ("ca", "Chutes no gol", p90("ca"), 2),
+    ("conv", "Gols por chute", taxa("g", "ch", 10), "%"), ("a", "Assistências", p90("a"), 2),
+    ("kp", "Passes decisivos", p90("kp"), 2), ("pt", "Passes", p90("pt"), 1), ("pp", "Passe certo", taxa("pc", "pt", 100), "%"),
+    ("cz", "Cruzamentos certos", p90("czc"), 2), ("drc", "Dribles", p90("drc"), 2), ("fs", "Faltas sofridas", p90("fs"), 2),
+    ("ds", "Desarmes", p90("ds"), 2), ("it", "Interceptações", p90("it"), 2), ("rb", "Recuperações", p90("rb"), 2),
+    ("co", "Cortes", p90("co"), 2), ("du", "Duelos ganhos", taxa("dw", "du", 30), "%"), ("aw", "Bolas aéreas", p90("aw"), 2),
+    ("df", "Defesas", p90("df"), 2), ("pd", "% de defesas", lambda s: (s.get("df") or 0) / max((s.get("df") or 0) + (s.get("gs") or 0), 1) if (s.get("df") or 0) + (s.get("gs") or 0) >= 15 else None, "%"),
+]
+ATRIB = {"ATA": ["g", "ca", "ch"], "FIN": ["conv", "g"], "PAS": ["pt", "pp", "kp", "a"], "DRI": ["drc", "fs"],
+         "DEF": ["ds", "it", "rb", "co"], "FIS": ["du", "aw"]}
+ATRIB_GOL = {"DEF": ["df", "pd"], "PAS": ["pt", "pp"]}
+
+
+def fichas(todos):
+    """Percentis de cada indicador dentro da mesma função na Série A (data/fichas.json)."""
+    serie = [p for p in todos if p["liga"] == "bra.1"]
+    out = {}
+    for f in FUNCOES:
+        g = [p for p in serie if p["f"] == f]
+        vals = {k: sorted(v for v in (fn(p["s"]) for p in g) if v is not None) for k, _, fn, _ in IND}
+        for p in g:
+            ind = []
+            pct = {}
+            for k, rot, fn, fmt in IND:
+                if f != "Goleiro" and k in ("df", "pd"):
+                    continue
+                if f == "Goleiro" and k not in ("df", "pd", "pt", "pp", "du", "aw"):
+                    continue
+                v = fn(p["s"])
+                if v is None:
+                    continue
+                pr = percentil(vals[k], v)
+                pct[k] = round(100 * pr)
+                ind.append([k, rot, round(v * 100, 1) if fmt == "%" else round(v, 2), fmt == "%", pct[k]])
+            atr = {}
+            for a, ks in (ATRIB_GOL if f == "Goleiro" else ATRIB).items():
+                xs = [pct[k] for k in ks if k in pct]
+                if xs:
+                    atr[a] = max(1, min(99, round(sum(xs) / len(xs))))
+            out[p["id"]] = dict(ov=p["nivel"], f=f, n=len(g), atr=atr, ind=ind)
+    (D / "fichas.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
     site = ler("site.json", {})
     jog = ler("jogadores.json", {}).get("jogadores", [])
@@ -145,8 +189,9 @@ def main():
                 continue
             f, lado = funcao_estimada(p.get("p"), p["s"])
             if f:
+                obvia = p.get("p") == "G" or (p.get("p") == "F" and f == "Centroavante") or (p.get("p") == "D" and f == "Zagueiro")
                 todos.append(dict(id=p["id"], n=p["n"], f=f, lado=lado, time=p.get("t"), i=p.get("i"), nac=p.get("nac"),
-                                  liga=lg, forca=L["forca"], s=p["s"], est=True))
+                                  liga=lg, forca=L["forca"], s=p["s"], est=not obvia))
 
     # nível: média ponderada dos percentis na função, ajustada pela força da liga
     for f in FUNCOES:
@@ -195,7 +240,7 @@ def main():
         return f
 
     clubes = []
-    for t in sorted(clubes_2027, key=lambda t: t["nome"]):
+    for t in sorted(times.values(), key=lambda t: t["nome"]):
         elenco = por_clube.get(t["id"], [])
         vagas = []
         for f in FUNCOES:
@@ -221,7 +266,16 @@ def main():
                                   nivel=nv, media=media[f], gap=media[f] - nv, fraco=fraco))
         car = sorted([v for v in vagas if v["gap"] > 0], key=lambda v: -v["gap"])[:3]
         clubes.append(dict(id=t["id"], nome=t["nome"], sigla=t["sigla"], escudo=t["escudo"], vagas=vagas,
-                           carencias=[vagas.index(v) for v in car], dados=True))
+                           carencias=[vagas.index(v) for v in car], dados=True, pts26=t.get("pts")))
+    # pontos esperados: reta que liga o nível médio do 11 aos pontos de 2026 (os 20 clubes)
+    xs = [sum(v["nivel"] for v in c["vagas"]) / 11 for c in clubes]
+    ys = [c["pts26"] or 0 for c in clubes]
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / max(sum((x - mx) ** 2 for x in xs), 1e-9)
+    a = my - b * mx
+    modelo = dict(a=round(a, 3), b=round(b, 3))
+    print(f"Janela: pontos = {a:.1f} + {b:.2f} × nível médio")
+    clubes = [c for c in clubes if c["nome"] not in CAEM]
     esc = escudos_promovidos()
     for nome in SOBEM:
         clubes.append(dict(id="sobe-" + nome.lower().replace(" ", "-"), nome=nome, sigla=(esc.get(nome) or {}).get("sigla") or nome[:3].upper(),
@@ -239,7 +293,8 @@ def main():
                          nivel=p["nivel"], est=p["est"], mi=p["s"].get("mi"), j=p["s"].get("j"),
                          fortes=[rot[k] for k, v in sorted(p["pct"].items(), key=lambda x: -x[1])[:3] if v >= 70]) for p in g]
     saida = dict(atualizado=merc.get("atualizado"), media=media, clubes=clubes, banco=banco, ligas=NOME_LIGA,
-                 total=len(todos))
+                 total=len(todos), modelo=modelo)
+    fichas(todos)
     (D / "janela.json").write_text(json.dumps(saida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Janela: {len(todos)} jogadores avaliados, {len(clubes)} clubes.")
 
