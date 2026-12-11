@@ -11,6 +11,7 @@
   let P = null;           // jogadores (números da temporada, ESPN)
   let JAN = null;         // janela de transferências (data/janela.json)
   let FIC = null;         // ficha estilo scout de cada jogador (data/fichas.json)
+  let HL = null;          // vídeo de highlights de cada jogador (data/highlights.json)
   let estado = { rodada: null, artilharia: 'clube', tabela: 'classificacao', clubeNoticias: 'todos', arb: 'arbitros', arbClube: null, arbAberto: null, cen: null, pano: 'titulo' };
 
   // ---------- utilidades
@@ -1385,10 +1386,11 @@
         el('div', { class: 'small' }, el('a', { href: '#clube-' + x.clube, text: t ? t.nome : '' }), x.pos ? ` · ${posNome(x)}` : '', x.camisa ? ` · camisa ${x.camisa}` : ''))));
     // melhores momentos: busca no YouTube pelo nome, clube e ano (o vídeo fica no YouTube, não no site)
     const ano = (D.temporada && D.temporada.inicio ? D.temporada.inicio.slice(0, 4) : new Date().getFullYear());
-    const q = encodeURIComponent(`${x.nomeCompleto && x.nomeCompleto.length < 26 ? x.nomeCompleto : x.nome} ${t ? t.nome : ''} melhores momentos gols lances ${ano}`);
-    app.append(el('a', { class: 'hl-btn', href: 'https://www.youtube.com/results?search_query=' + q, target: '_blank', rel: 'noopener' },
+    const q = encodeURIComponent(`${x.nome} ${t ? t.nome : ''} highlights ${ano}`);
+    const hv = HL && HL[x.id] && HL[x.id].v ? HL[x.id] : null;
+    app.append(el('a', { class: 'hl-btn', href: hv ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(hv.v) : 'https://www.youtube.com/results?search_query=' + q, target: '_blank', rel: 'noopener' },
       el('span', { class: 'hl-play', 'aria-hidden': 'true', text: '▶' }),
-      el('span', null, el('b', { text: `Melhores momentos de ${x.nome} em ${ano}` }), el('small', { text: 'Abre os vídeos no YouTube' }))));
+      el('span', null, el('b', { text: `Highlights de ${x.nome} · ${ano}` }), el('small', { text: hv ? hv.t : 'Abre os vídeos no YouTube' }))));
     if (!FIC) carregarFichas();
     const fx = fichaScout(x);
     if (fx) app.append(fx);
@@ -2227,9 +2229,10 @@
 
   async function carregarFichas() {
     try {
-      const r = await fetch('data/fichas.json?t=' + Date.now(), { cache: 'no-store' });
+      const [r, h] = await Promise.all([fetch('data/fichas.json?t=' + Date.now(), { cache: 'no-store' }), fetch('data/highlights.json?t=' + Date.now(), { cache: 'no-store' })]);
       FIC = r.ok ? await r.json() : {};
-    } catch (e) { FIC = {}; }
+      HL = h.ok ? await h.json() : {};
+    } catch (e) { FIC = FIC || {}; HL = HL || {}; }
     if (rota().tela === 'jogador') render();
   }
   // ficha estilo scout: nota geral, atributos, mosaico e indicadores com percentil na posição

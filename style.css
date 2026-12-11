@@ -960,3 +960,4 @@ a.back{color:var(--good)}
 .hl-play{width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;background:#ff0033;color:#fff;font-size:.95rem;flex:none;padding-left:2px}
 .hl-btn b{display:block;font-size:.95rem}.hl-btn small{font-size:.75rem;color:var(--muted)}
 .jg-nc{font-size:.85rem;color:var(--muted);margin:-.1rem 0 .2rem}
+.hl-btn small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
