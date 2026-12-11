@@ -171,9 +171,9 @@ def fichas(todos):
     (D / "fichas.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def minutos_recentes(site, todos, n=6):
-    """Minutos de cada jogador em cada função (e lado) nos últimos n jogos do clube.
-    A função de cada jogo sai do esquema tático daquele jogo; quem entrou do banco conta na função de costume."""
+def minutos_recentes(site, todos, n=10):
+    """Quantas vezes cada jogador começou como titular em cada função (e lado) nos últimos n jogos do clube.
+    A função de cada jogo sai do esquema tático daquele jogo. Valor = titularidades x 1000 + minutos (desempate)."""
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from update import classe_posicao
@@ -191,19 +191,16 @@ def minutos_recentes(site, todos, n=6):
             form = (((est.get(str(j["id"])) or {}).get("escalacao") or {}).get(lado_t) or {}).get("formacao")
             linha = {(p.get("pos_espn") or "").lower() for p in lista if p.get("titular")}
             for p in lista:
-                mins = p.get("minutos") or 0
-                if not mins:
+                if not p.get("titular"):
                     continue
-                if p.get("titular"):
-                    f, ld = classe_posicao(p.get("pos_espn"), form, linha)
-                else:
-                    f, ld = funcao.get(p["id"], (None, None))
+                f, ld = classe_posicao(p.get("pos_espn"), form, linha)
                 if not f:
                     continue
+                v = 1000 + min(p.get("minutos") or 0, 120)
                 d = out.setdefault(clube, {}).setdefault(p["id"], {})
-                d[(f, None)] = d.get((f, None), 0) + mins
+                d[(f, None)] = d.get((f, None), 0) + v
                 if ld:
-                    d[(f, ld)] = d.get((f, ld), 0) + mins
+                    d[(f, ld)] = d.get((f, ld), 0) + v
     return out
 
 
@@ -283,7 +280,7 @@ def main():
         vagas = []
         no11 = set()
         for f in FUNCOES:
-            # titular = quem mais jogou nessa função nos últimos 6 jogos; sem ninguém, quem mais jogou na temporada
+            # titular = quem mais começou jogando nessa função nos últimos 10 jogos; sem ninguém, quem mais jogou na temporada
             mf = lambda p, lado=None: rec.get(p["id"], {}).get((f, lado)) or 0
             g = sorted([p for p in elenco if p["id"] not in no11 and mf(p) > 0], key=lambda p: (-mf(p), -(p["s"].get("mi") or 0)))
             g += sorted([p for p in elenco if p["id"] not in no11 and p["f"] == f and p not in g], key=lambda p: -(p["s"].get("mi") or 0))
