@@ -388,6 +388,10 @@ def main():
     print(f"Janela: pontos = {a:.1f} + {b:.2f} × nível médio")
     clubes = [c for c in clubes if c["nome"] not in CAEM]
     esc = escudos_promovidos()
+    FIXOS = {"Novorizontino": (18127, "NOV"), "Juventude": (6270, "JUV"), "Fortaleza": (6272, "FOR"), "Vila Nova": (9973, "VIL")}
+    for nome, (tid, sg) in FIXOS.items():   # escudos da ESPN (mesmos que a API devolve), caso a consulta falhe
+        if not (esc.get(nome) or {}).get("escudo"):
+            esc[nome] = dict(escudo=f"https://a.espncdn.com/i/teamlogos/soccer/500/{tid}.png", sigla=sg)
     for nome in SOBEM:
         vz = [dict(f=f, lado=l, rotulo=rotulo(f, l), id=None, nome=None, nivel=0, media=media[f], gap=0, fraco=None)
               for f, l in (("Goleiro", None), ("Zagueiro", None), ("Zagueiro", None), ("Lateral", "D"), ("Lateral", "E"), ("Volante", None),
