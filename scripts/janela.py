@@ -197,11 +197,13 @@ def desenhar(vagas, form):
 
 
 ESQUEMAS = {}
+ATIVOS = {}
 
 
 def minutos_recentes(site, todos, n=10):
-    """Quantas vezes cada jogador começou como titular em cada função (e lado) nos últimos n jogos do clube.
-    A função de cada jogo sai do esquema tático daquele jogo. Valor = titularidades x 1000 + minutos (desempate)."""
+    """Quantas vezes cada jogador começou como titular em cada função (e lado) na temporada toda.
+    A função de cada jogo sai do esquema tático daquele jogo. Valor = titularidades x 1000 + minutos (desempate).
+    Também guarda o esquema dos últimos n jogos e quem esteve nas listas desses jogos (ainda no clube)."""
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from update import classe_posicao
@@ -211,12 +213,14 @@ def minutos_recentes(site, todos, n=10):
     jogos = sorted([j for j in site.get("jogos", []) if j["status"] == "FINISHED" and str(j["id"]) in esc], key=lambda j: j["data"], reverse=True)
     out, contados = {}, {}
     ESQUEMAS.clear()
+    ATIVOS.clear()
     for j in jogos:
         for lado_t, clube in (("casa", j["casa"]), ("fora", j["fora"])):
-            if contados.get(clube, 0) >= n:
-                continue
             contados[clube] = contados.get(clube, 0) + 1
+            recente = contados[clube] <= n
             lista = esc[str(j["id"])].get(lado_t) or []
+            if recente:   # quem esteve na lista dos últimos n jogos ainda está no clube
+                ATIVOS.setdefault(clube, set()).update(p["id"] for p in lista)
             form = (((est.get(str(j["id"])) or {}).get("escalacao") or {}).get(lado_t) or {}).get("formacao")
             linha = {(p.get("pos_espn") or "").lower() for p in lista if p.get("titular")}
             comp = []
@@ -225,7 +229,7 @@ def minutos_recentes(site, todos, n=10):
                     f_, l_ = classe_posicao(p.get("pos_espn"), form, linha)
                     if f_:
                         comp.append(f_)
-            if form and len(comp) == 11:
+            if recente and form and len(comp) == 11:
                 ESQUEMAS.setdefault(clube, []).append((form, tuple(sorted(comp))))
             for p in lista:
                 if not p.get("titular"):
@@ -312,7 +316,8 @@ def main():
     recentes = minutos_recentes(site, todos)
     clubes = []
     for t in sorted(times.values(), key=lambda t: t["nome"]):
-        elenco = por_clube.get(t["id"], [])
+        ativos = ATIVOS.get(t["id"])
+        elenco = [p for p in por_clube.get(t["id"], []) if not ativos or p["id"] in ativos]   # quem já saiu não entra
         rec = recentes.get(t["id"], {})
         vagas = []
         no11 = set()
@@ -327,7 +332,7 @@ def main():
         for f in FUNCOES:
             if not qtd.get(f):
                 continue
-            # titular = quem mais começou jogando nessa função nos últimos 10 jogos; sem ninguém, quem mais jogou na temporada
+            # titular = quem mais começou jogando nessa função na temporada (entre quem ainda está no clube)
             mf = lambda p, lado=None: rec.get(p["id"], {}).get((f, lado)) or 0
             g = sorted([p for p in elenco if p["id"] not in no11 and mf(p) > 0], key=lambda p: (-mf(p), -(p["s"].get("mi") or 0)))
             g += sorted([p for p in elenco if p["id"] not in no11 and p["f"] == f and p not in g], key=lambda p: -(p["s"].get("mi") or 0))
