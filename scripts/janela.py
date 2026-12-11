@@ -96,7 +96,7 @@ def serie_a(jog, idades):
         s = {M[k]: v for k, v in x.items() if k in M and v}
         if x.get("pos") != "Goleiro":
             s.pop("gs", None)
-        out.append(dict(id=x["id"], n=x["nome"], f=x["pos"], lado=x.get("lado"), clube=x["clube"], i=(idades.get(x["id"]) or {}).get("i"),
+        out.append(dict(id=x["id"], n=x["nome"], f=x["pos"], lado=x.get("lado"), clube=x["clube"], cam=x.get("camisa"), i=(idades.get(x["id"]) or {}).get("i"),
                         nac=(idades.get(x["id"]) or {}).get("nac"), liga="bra.1", forca=FORCA_SERIE_A, nota=x.get("nota"), s=s, est=False))
     return out
 
@@ -356,7 +356,7 @@ def main():
                     piores = sorted(((v, k) for k, v in p["pct"].items()), key=lambda x: x[0])[:2]
                     rot = {k: r for k, _, _, r in METRICAS[p["f"]]}
                     fraco = [rot[k] for v, k in piores if v < 40 and k in rot]
-                vagas.append(dict(f=f, rotulo=rotulo(f, lado), lado=lado, id=p["id"] if p else None, nome=p["n"] if p else None,
+                vagas.append(dict(f=f, rotulo=rotulo(f, lado), lado=lado, id=p["id"] if p else None, nome=p["n"] if p else None, cam=p.get("cam") if p else None,
                                   nivel=nv, media=media[f], gap=media[f] - nv, fraco=fraco))
         # esquema sem essa posição (ex.: sem pontas): a vaga fica com quem mais jogou e ainda não está no 11
         usados = {v["id"] for v in vagas if v["id"]}
@@ -364,7 +364,7 @@ def main():
         for v in vagas:
             if not v["id"] and sobra:
                 p = sobra.pop(0)
-                v.update(id=p["id"], nome=p["n"], nivel=p["nivel"], gap=v["media"] - p["nivel"], fraco=None, improvisado=p["f"])
+                v.update(id=p["id"], nome=p["n"], cam=p.get("cam"), nivel=p["nivel"], gap=v["media"] - p["nivel"], fraco=None, improvisado=p["f"])
         desenhar(vagas, form)
         if form.startswith(("3-", "5-")):   # com três zagueiros, o lateral é ala
             for v in vagas:
@@ -398,7 +398,7 @@ def main():
     for f in FUNCOES:
         g = sorted([p for p in todos if p["f"] == f and (p["s"].get("mi") or 0) >= 450], key=lambda p: -p["nivel"])[:220]
         rot = {k: r for k, _, _, r in METRICAS[f]}
-        banco[f] = [dict(id=p["id"], n=p["n"], i=p.get("i"), nac=p.get("nac"), liga=p["liga"], lado=p.get("lado"),
+        banco[f] = [dict(id=p["id"], n=p["n"], i=p.get("i"), nac=p.get("nac"), liga=p["liga"], lado=p.get("lado"), cam=p.get("cam"),
                          clube=p.get("clube"), time=p.get("time") or (times.get(p.get("clube")) or {}).get("nome"),
                          nivel=p["nivel"], est=p["est"], mi=p["s"].get("mi"), j=p["s"].get("j"),
                          fortes=[rot[k] for k, v in sorted(p["pct"].items(), key=lambda x: -x[1])[:3] if v >= 70]) for p in g]

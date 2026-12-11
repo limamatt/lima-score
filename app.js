@@ -326,7 +326,7 @@
       const ini = d.nome.split(/\s+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
       app.append(el('section', null, secHead('Destaque', 'Melhor do jogo', null),
         el('div', { class: 'card destaque' },
-          el('div', { class: 'dq-av', 'aria-hidden': 'true' }, el('span', { text: ini }), escudo(j[d.lado], 'md')),
+          el('div', { class: 'dq-av av-wrap', 'aria-hidden': 'true' }, avatar(d.nome, T[j[d.lado]] ? T[j[d.lado]].nome : '', d.camisa, 64), escudo(j[d.lado], 'md')),
           el('div', { class: 'dq-txt' },
             el('b', { text: d.nome }),
             el('span', { class: 'small', text: [T[j[d.lado]] ? T[j[d.lado]].nome : '', d.posicao].filter(Boolean).join(' · ') }),
@@ -1380,7 +1380,7 @@
     const goleiro = GRUPO_POS(x.pos) === 0;
     const iniciais = (x.nome || '?').split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
     app.append(el('header', { class: 'card jg-ficha' },
-      el('div', { class: 'dq-av' }, el('span', { text: iniciais }), escudo(x.clube, 'md')),
+      el('div', { class: 'dq-av av-wrap' }, avatar(x.nome, t ? t.nome : '', x.camisa, 64), escudo(x.clube, 'md')),
       el('div', null, el('h1', { class: 'jg-h1', text: x.nome }),
         el('div', { class: 'small' }, el('a', { href: '#clube-' + x.clube, text: t ? t.nome : '' }), x.pos ? ` · ${posNome(x)}` : '', x.camisa ? ` · camisa ${x.camisa}` : ''))));
     if (!FIC) carregarFichas();
@@ -2260,7 +2260,7 @@
         : (v.lado === 'E' ? 'PE' : v.lado === 'D' ? 'PD' : 'PON'))));
     const XY = V.map((v) => [v.x != null ? v.x : 50, v.y != null ? v.y : 50]);
     const med = JAN.media || {};
-    const orig = V.map((v, i) => (v.nome ? { id: v.id, n: v.nome, nivel: v.nivel, f: FN[i], orig: true }
+    const orig = V.map((v, i) => (v.nome ? { id: v.id, n: v.nome, nivel: v.nivel, f: FN[i], cam: v.cam, time: c.nome, orig: true }
       : { id: null, n: null, nivel: Math.max(30, (med[FN[i]] || 55) - 8), f: FN[i], vazio: true }));
     estado.montar = estado.montar || {};
     const trocas = estado.montar[c.id] || (estado.montar[c.id] = {});
@@ -2286,7 +2286,7 @@
       const cls = 'mt-j' + (trocas[i] ? ' novo' : '') + (sel === i ? ' sel' : '') + (p.vazio ? ' vazio' : '');
       campo.append(el('button', { type: 'button', class: cls, style: `left:${XY[i][0]}%;top:${XY[i][1]}%`,
         onclick: () => { estado.montarVaga = sel === i ? null : i; render(); } },
-        el('span', { class: 'mt-nv ' + corNivel(p.nivel), text: p.vazio ? '?' : String(p.nivel) }),
+        p.vazio ? el('span', { class: 'mt-nv vz', text: '?' }) : el('span', { class: 'mt-avw' }, avatar(p.n, p.time || c.nome, p.cam, 44), el('i', { class: 'mt-sel ' + corNivel(p.nivel), text: String(p.nivel) })),
         el('b', { text: p.vazio ? 'Vaga' : (p.n || '').split(' ').slice(-1)[0] }), el('small', { text: ROT[i] })));
     });
     app.append(campo);
@@ -2306,8 +2306,8 @@
           ['Todas', 'Brasil', 'América do Sul', 'Europa', 'Outras'].map((r) => el('button', { type: 'button', class: r === reg ? 'on' : '', text: r, onclick: () => { estado.janRegiao = r; render(); } })))));
       if (trocas[sel]) pane.append(el('button', { type: 'button', class: 'mt-volta', text: `↺ Voltar para ${orig[sel].n || 'a vaga vazia'}`, onclick: () => { delete trocas[sel]; estado.montarVaga = null; render(); } }));
       lista.forEach((p, k) => pane.append(el('button', { type: 'button', class: 'jn-p mt-op', onclick: () => {
-        trocas[sel] = { id: p.id, n: p.n, nivel: p.nivel, f }; estado.montarVaga = null; render(); } },
-        el('span', { class: 'jn-rk', text: String(k + 1) }),
+        trocas[sel] = { id: p.id, n: p.n, nivel: p.nivel, f, cam: p.cam, time: p.time }; estado.montarVaga = null; render(); } },
+        el('span', { class: 'jn-rk', text: String(k + 1) }), avatar(p.n, p.time, p.cam, 38),
         el('div', { class: 'jn-pi' }, el('b', null, p.n),
           el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') })),
         el('div', { class: 'jn-nv' }, el('b', { class: corNivel(p.nivel), text: String(p.nivel) }),
@@ -2316,6 +2316,43 @@
     }
     app.append(el('p', { class: 'small jn-nota', text: 'Pontos esperados: parte dos pontos do clube em 2026 e soma ou tira conforme o nível médio do 11 muda (cada ponto de nível médio vale cerca de ' +
       `${b.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ponto na tabela, pela relação entre nível e pontos dos 20 clubes em 2026). É uma estimativa: não considera técnico, elenco de reserva nem lesões.` }));
+  }
+
+  // ---------- avatar do jogador (sem foto): busto com a camisa do clube e o número ----------
+  const CORES_CLUBE = {
+    'Flamengo': ['#c4161c', '#111111'], 'Palmeiras': ['#006437', '#ffffff'], 'Cruzeiro': ['#0a3fa6', '#ffffff'], 'Fluminense': ['#7a1b33', '#00613c'],
+    'Bahia': ['#0057a8', '#e2231a'], 'Athletico-PR': ['#c8102e', '#111111'], 'Santos': ['#f4f4f4', '#111111'], 'Bragantino': ['#f4f4f4', '#c8102e'],
+    'Vasco': ['#111111', '#ffffff'], 'Atlético-MG': ['#111111', '#ffffff'], 'São Paulo': ['#f4f4f4', '#c8102e'], 'Corinthians': ['#f4f4f4', '#111111'],
+    'Coritiba': ['#00563f', '#ffffff'], 'Vitória': ['#c8102e', '#111111'], 'Grêmio': ['#0a8bd0', '#111111'], 'Mirassol': ['#ffd400', '#008a3e'],
+    'Botafogo': ['#111111', '#ffffff'], 'Internacional': ['#c8102e', '#ffffff'], 'Remo': ['#002f6c', '#ffffff'], 'Chapecoense': ['#00843d', '#ffffff'],
+    'Novorizontino': ['#ffd400', '#111111'], 'Juventude': ['#00843d', '#ffffff'], 'Fortaleza': ['#0033a0', '#d71920'], 'Vila Nova': ['#c8102e', '#ffffff'],
+  };
+  function coresDe(nome) {
+    if (CORES_CLUBE[nome]) return CORES_CLUBE[nome];
+    let h = 0; for (const ch of String(nome || '?')) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    return [`hsl(${h} 62% 38%)`, '#ffffff'];
+  }
+  // claro ou escuro? (para o número ficar legível)
+  const claro = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return false; const n = parseInt(m[1], 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 170; };
+  function avatar(nome, clube, numero, tam) {
+    const [c1, c2] = coresDe(clube);
+    const num = String(numero || '').replace(/\D/g, '').slice(0, 2);
+    const ini = (nome || '?').split(/\s+/).filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase().replace(/[^A-ZÀ-Ú]/g, '');
+    const txt = num || ini;
+    const tinta = claro(c1) ? (c2 === '#f4f4f4' || c2 === '#ffffff' ? '#111111' : c2) : (claro(c2) ? c2 : '#ffffff');
+    const w = document.createElement('span');
+    w.className = 'av';
+    w.style.width = w.style.height = (tam || 40) + 'px';
+    w.setAttribute('aria-hidden', 'true');
+    w.innerHTML = `<svg viewBox="0 0 64 64" width="100%" height="100%"><defs><clipPath id="avc"><circle cx="32" cy="32" r="32"/></clipPath></defs>` +
+      `<g clip-path="url(#avc)"><rect width="64" height="64" fill="${c1}" opacity=".2"/>` +
+      `<rect x="27" y="27" width="10" height="11" rx="4" fill="#c3c9d1"/>` +
+      `<ellipse cx="32" cy="20" rx="9.5" ry="11" fill="#d3d8df"/>` +
+      `<path d="M0 64 C0 46 12 37 24 35 L40 35 C52 37 64 46 64 64 Z" fill="${c1}"/>` +
+      `<path d="M0 64 C0 46 12 37 24 35 L40 35 C52 37 64 46 64 64" fill="none" stroke="${c2}" stroke-width="2"/>` +
+      `<path d="M24 35 L32 43 L40 35" fill="none" stroke="${c2}" stroke-width="3" stroke-linejoin="round"/>` +
+      `<text x="32" y="58" text-anchor="middle" font-family="-apple-system,Inter,Arial,sans-serif" font-weight="800" font-size="${txt.length > 1 ? 13 : 15}" fill="${tinta}">${txt}</text></g></svg>`;
+    return w;
   }
   // ---------- Janela de Transferências: scout por carência ----------
   async function carregarJanela() {
@@ -2393,8 +2430,8 @@
     if (!lista.length) sug.append(el('p', { class: 'small pad', text: 'Ninguém com esses filtros supera o titular atual.' }));
     lista.forEach((p, k) => {
       const nomeEl = p.liga === 'bra.1' ? el('a', { href: '#jogador-' + p.id, text: p.n }) : el('span', { text: p.n });
-      sug.append(el('div', { class: 'jn-p' },
-        el('span', { class: 'jn-rk', text: String(k + 1) }),
+      sug.append(el('div', { class: 'jn-p jn-p-av' },
+        el('span', { class: 'jn-rk', text: String(k + 1) }), avatar(p.n, p.time, p.cam, 38),
         el('div', { class: 'jn-pi' },
           el('b', null, nomeEl),
           el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') }),
