@@ -924,3 +924,6 @@ a{color:inherit}
 .jn-fn button.on,.jn-filtros button.on,.rounds button[aria-pressed="true"],.rounds .on{background:var(--pitch)!important;border-color:var(--pitch)!important;color:#fff!important}
 .tabs-top a[aria-current="page"]{box-shadow:none}
 a.back{color:var(--good)}
+
+.mt-mini{grid-template-columns:repeat(4,1fr)!important}.mt-mini b{font-size:1.05rem!important}
+.mt-mini div{padding:.4rem .5rem!important}.mt-mini small{white-space:nowrap;font-size:.68rem!important}.mt-mini b{white-space:nowrap;font-size:.98rem!important}

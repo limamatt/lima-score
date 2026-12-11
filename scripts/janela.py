@@ -171,6 +171,34 @@ def fichas(todos):
     (D / "fichas.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+PROF = {"Goleiro": 0, "Zagueiro": 1, "Lateral": 1.5, "Volante": 2, "Meia": 3, "Ponta": 3.5, "Centroavante": 4}
+
+
+def desenhar(vagas, form):
+    """Põe cada vaga numa linha do esquema (ex.: 3-4-2-1) e espalha da esquerda para a direita. x/y em %, ataque para cima."""
+    linhas = [int(x) for x in (form or "4-2-3-1").split("-") if x.isdigit()]
+    if sum(linhas) != 10:
+        linhas = [4, 2, 3, 1]
+    gol = [v for v in vagas if v["f"] == "Goleiro"]
+    resto = sorted([v for v in vagas if v["f"] != "Goleiro"], key=lambda v: PROF[v["f"]])
+    for v in gol:
+        v["x"], v["y"] = 50, 91
+    i = 0
+    nl = len(linhas)
+    for k, n in enumerate(linhas):
+        fila = resto[i:i + n]
+        i += n
+        # esquerda primeiro, centro no meio, direita no fim
+        fila.sort(key=lambda v: (0 if v.get("lado") == "E" else 2 if v.get("lado") == "D" else 1))
+        y = 75 - k * (63 / max(nl - 1, 1))
+        for j, v in enumerate(fila):
+            v["x"] = round(10 + 80 * (j + 0.5) / len(fila), 1) if len(fila) > 1 else 50
+            v["y"] = round(y, 1)
+
+
+ESQUEMAS = {}
+
+
 def minutos_recentes(site, todos, n=10):
     """Quantas vezes cada jogador começou como titular em cada função (e lado) nos últimos n jogos do clube.
     A função de cada jogo sai do esquema tático daquele jogo. Valor = titularidades x 1000 + minutos (desempate)."""
@@ -182,6 +210,7 @@ def minutos_recentes(site, todos, n=10):
     funcao = {p["id"]: (p["f"], p.get("lado")) for p in todos if p["liga"] == "bra.1"}
     jogos = sorted([j for j in site.get("jogos", []) if j["status"] == "FINISHED" and str(j["id"]) in esc], key=lambda j: j["data"], reverse=True)
     out, contados = {}, {}
+    ESQUEMAS.clear()
     for j in jogos:
         for lado_t, clube in (("casa", j["casa"]), ("fora", j["fora"])):
             if contados.get(clube, 0) >= n:
@@ -190,6 +219,14 @@ def minutos_recentes(site, todos, n=10):
             lista = esc[str(j["id"])].get(lado_t) or []
             form = (((est.get(str(j["id"])) or {}).get("escalacao") or {}).get(lado_t) or {}).get("formacao")
             linha = {(p.get("pos_espn") or "").lower() for p in lista if p.get("titular")}
+            comp = []
+            for p in lista:
+                if p.get("titular"):
+                    f_, l_ = classe_posicao(p.get("pos_espn"), form, linha)
+                    if f_:
+                        comp.append(f_)
+            if form and len(comp) == 11:
+                ESQUEMAS.setdefault(clube, []).append((form, tuple(sorted(comp))))
             for p in lista:
                 if not p.get("titular"):
                     continue
@@ -279,13 +316,23 @@ def main():
         rec = recentes.get(t["id"], {})
         vagas = []
         no11 = set()
+        from collections import Counter
+        jogos_esq = ESQUEMAS.get(t["id"], [])
+        if jogos_esq:
+            form = Counter(f for f, _ in jogos_esq).most_common(1)[0][0]
+            comp = Counter(c for f, c in jogos_esq if f == form).most_common(1)[0][0]
+            qtd = Counter(comp)
+        else:
+            form, qtd = "4-2-3-1", Counter(VAGAS)
         for f in FUNCOES:
+            if not qtd.get(f):
+                continue
             # titular = quem mais começou jogando nessa função nos últimos 10 jogos; sem ninguém, quem mais jogou na temporada
             mf = lambda p, lado=None: rec.get(p["id"], {}).get((f, lado)) or 0
             g = sorted([p for p in elenco if p["id"] not in no11 and mf(p) > 0], key=lambda p: (-mf(p), -(p["s"].get("mi") or 0)))
             g += sorted([p for p in elenco if p["id"] not in no11 and p["f"] == f and p not in g], key=lambda p: -(p["s"].get("mi") or 0))
-            if f in ("Lateral", "Ponta"):
-                # um de cada lado, quando o lado é conhecido
+            n = qtd[f]
+            if f in ("Lateral", "Ponta") and n == 2:
                 # os dois que mais começaram na função; cada um vai para o lado em que mais jogou
                 dois = g[:2]
                 if len(dois) == 2:
@@ -296,8 +343,11 @@ def main():
                     tit = dois + [None] * (2 - len(dois))
                 lados = ["D", "E"]
             else:
-                tit = g[:VAGAS[f]] + [None] * (VAGAS[f] - len(g[:VAGAS[f]]))
-                lados = [None] * VAGAS[f]
+                tit = g[:n] + [None] * (n - len(g[:n]))
+                lados = [None] * n
+                if f in ("Lateral", "Ponta") and n == 1 and tit[0]:
+                    p0 = tit[0]
+                    lados = ["D" if mf(p0, "D") >= mf(p0, "E") and (mf(p0, "D") or p0.get("lado") == "D") else "E" if (mf(p0, "E") or p0.get("lado") == "E") else None]
             no11 |= {p["id"] for p in tit if p}
             for p, lado in zip(tit, lados):
                 nv = p["nivel"] if p else 0
@@ -315,11 +365,16 @@ def main():
             if not v["id"] and sobra:
                 p = sobra.pop(0)
                 v.update(id=p["id"], nome=p["n"], nivel=p["nivel"], gap=v["media"] - p["nivel"], fraco=None, improvisado=p["f"])
+        desenhar(vagas, form)
+        if form.startswith(("3-", "5-")):   # com três zagueiros, o lateral é ala
+            for v in vagas:
+                if v["f"] == "Lateral":
+                    v["rotulo"] = "Ala direito" if v.get("lado") == "D" else "Ala esquerdo" if v.get("lado") == "E" else "Ala"
         car = sorted([v for v in vagas if v["gap"] > 0 and not v.get("improvisado")], key=lambda v: -v["gap"])[:3]
-        clubes.append(dict(id=t["id"], nome=t["nome"], sigla=t["sigla"], escudo=t["escudo"], vagas=vagas,
+        clubes.append(dict(id=t["id"], nome=t["nome"], sigla=t["sigla"], escudo=t["escudo"], vagas=vagas, esquema=form,
                            carencias=[vagas.index(v) for v in car], dados=True, pts26=t.get("pts")))
     # pontos esperados: reta que liga o nível médio do 11 aos pontos de 2026 (os 20 clubes)
-    xs = [sum(v["nivel"] for v in c["vagas"]) / 11 for c in clubes]
+    xs = [sum(v["nivel"] for v in c["vagas"]) / max(len(c["vagas"]), 1) for c in clubes]
     ys = [c["pts26"] or 0 for c in clubes]
     mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
     b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / max(sum((x - mx) ** 2 for x in xs), 1e-9)
@@ -329,8 +384,12 @@ def main():
     clubes = [c for c in clubes if c["nome"] not in CAEM]
     esc = escudos_promovidos()
     for nome in SOBEM:
+        vz = [dict(f=f, lado=l, rotulo=rotulo(f, l), id=None, nome=None, nivel=0, media=media[f], gap=0, fraco=None)
+              for f, l in (("Goleiro", None), ("Zagueiro", None), ("Zagueiro", None), ("Lateral", "D"), ("Lateral", "E"), ("Volante", None),
+                           ("Volante", None), ("Meia", None), ("Ponta", "D"), ("Ponta", "E"), ("Centroavante", None))]
+        desenhar(vz, "4-2-3-1")
         clubes.append(dict(id="sobe-" + nome.lower().replace(" ", "-"), nome=nome, sigla=(esc.get(nome) or {}).get("sigla") or nome[:3].upper(),
-                           escudo=(esc.get(nome) or {}).get("escudo"), vagas=[], carencias=[], dados=False))
+                           escudo=(esc.get(nome) or {}).get("escudo"), vagas=vz, esquema="4-2-3-1", carencias=[], dados=False))
 
     # banco de candidatos: os melhores de cada função (o site filtra por idade, região e clube)
     NOME_LIGA = {lg: L["nome"] for lg, L in ligas.items()}

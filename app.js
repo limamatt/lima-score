@@ -2250,16 +2250,18 @@
 
   // Monte seu time: troca jogadores do 11 e vê os pontos esperados no Brasileirão 2027
   function montarTime(app, c) {
-    const FN = ['Goleiro', 'Zagueiro', 'Zagueiro', 'Lateral', 'Lateral', 'Volante', 'Volante', 'Meia', 'Ponta', 'Ponta', 'Centroavante'];
-    const LADO = [null, null, null, 'D', 'E', null, null, null, 'D', 'E', null];
-    const ROT = ['GOL', 'ZAG', 'ZAG', 'LD', 'LE', 'VOL', 'VOL', 'MEI', 'PD', 'PE', 'CA'];
-    // onde cada vaga fica no campo (4-2-3-1), em % — ataque para cima
-    const XY = [[50, 90], [37, 73], [63, 73], [87, 67], [13, 67], [35, 52], [65, 52], [50, 33], [85, 27], [15, 27], [50, 10]];
+    // as vagas seguem o esquema que o clube mais usou nos últimos 10 jogos (posição no campo vem do robô)
+    const V = c.vagas || [];
+    const FN = V.map((v) => v.f);
+    const LADO = V.map((v) => v.lado || null);
+    const tres = /^(3|5)-/.test(c.esquema || '');
+    const ROT = V.map((v) => ({ Goleiro: 'GOL', Zagueiro: 'ZAG', Volante: 'VOL', Meia: 'MEI', Centroavante: 'CA' }[v.f]
+      || (v.f === 'Lateral' ? (tres ? (v.lado === 'E' ? 'AE' : v.lado === 'D' ? 'AD' : 'ALA') : (v.lado === 'E' ? 'LE' : v.lado === 'D' ? 'LD' : 'LAT'))
+        : (v.lado === 'E' ? 'PE' : v.lado === 'D' ? 'PD' : 'PON'))));
+    const XY = V.map((v) => [v.x != null ? v.x : 50, v.y != null ? v.y : 50]);
     const med = JAN.media || {};
-    const orig = FN.map((f, i) => {
-      const v = (c.vagas || [])[i];
-      return v && v.nome ? { id: v.id, n: v.nome, nivel: v.nivel, f, orig: true } : { id: null, n: null, nivel: Math.max(30, (med[f] || 55) - 8), f, vazio: true };
-    });
+    const orig = V.map((v, i) => (v.nome ? { id: v.id, n: v.nome, nivel: v.nivel, f: FN[i], orig: true }
+      : { id: null, n: null, nivel: Math.max(30, (med[FN[i]] || 55) - 8), f: FN[i], vazio: true }));
     estado.montar = estado.montar || {};
     const trocas = estado.montar[c.id] || (estado.montar[c.id] = {});
     const xi = orig.map((p, i) => trocas[i] || p);
@@ -2275,6 +2277,7 @@
         el('div', { class: 'mt-pts' }, el('b', { text: String(pts) }), el('span', { class: dif > 0 ? 'up' : dif < 0 ? 'down' : '', text: dif ? (dif > 0 ? '+' : '') + dif + ' com os reforços' : (c.pts26 != null ? 'igual ao time de 2026' : 'base de time que sobe') }))),
       el('div', { class: 'mt-mini' },
         el('div', null, el('small', { text: 'Nível médio' }), el('b', { text: String(Math.round(media(xi))) })),
+        el('div', null, el('small', { text: 'Esquema' }), el('b', { text: c.esquema || '4-2-3-1' })),
         el('div', null, el('small', { text: 'Reforços' }), el('b', { text: String(Object.keys(trocas).length) })),
         el('div', null, el('small', { text: 'Em 2026' }), el('b', { text: c.pts26 != null ? String(c.pts26) : 'Série B' })))));
     // campo
@@ -2305,7 +2308,7 @@
       lista.forEach((p, k) => pane.append(el('button', { type: 'button', class: 'jn-p mt-op', onclick: () => {
         trocas[sel] = { id: p.id, n: p.n, nivel: p.nivel, f }; estado.montarVaga = null; render(); } },
         el('span', { class: 'jn-rk', text: String(k + 1) }),
-        el('div', { class: 'jn-pi' }, el('b', null, p.n, p.est ? el('small', { class: 'jn-est', text: 'pos. estimada' }) : null),
+        el('div', { class: 'jn-pi' }, el('b', null, p.n),
           el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') })),
         el('div', { class: 'jn-nv' }, el('b', { class: corNivel(p.nivel), text: String(p.nivel) }),
           el('small', { class: p.nivel >= xi[sel].nivel ? '' : 'neg', text: (p.nivel >= xi[sel].nivel ? '+' : '') + (p.nivel - xi[sel].nivel) })))));
@@ -2393,7 +2396,7 @@
       sug.append(el('div', { class: 'jn-p' },
         el('span', { class: 'jn-rk', text: String(k + 1) }),
         el('div', { class: 'jn-pi' },
-          el('b', null, nomeEl, p.est ? el('small', { class: 'jn-est', title: 'Posição estimada pelos números', text: 'pos. estimada' }) : null),
+          el('b', null, nomeEl),
           el('div', { class: 'small', text: [p.time, (JAN.ligas || {})[p.liga], p.i ? `${p.i} anos` : null].filter(Boolean).join(' · ') }),
           p.fortes && p.fortes.length ? el('div', { class: 'jn-fortes' }, p.fortes.map((f) => el('span', { text: f }))) : null),
         el('div', { class: 'jn-nv' }, el('b', { class: corNivel(p.nivel), text: String(p.nivel) }),
@@ -2402,7 +2405,7 @@
     app.append(sug);
     app.append(el('p', { class: 'small jn-nota', text: 'Nível de 0 a 99: compara cada jogador com todos da mesma função (por 90 minutos) em ' +
       `${(JAN.total || 0).toLocaleString('pt-BR')} jogadores de ${Object.keys(JAN.ligas || {}).length} ligas, com ajuste pela força da liga. ` +
-      'Na Série A, a posição vem do esquema de cada jogo; no exterior, é estimada pelos números. Dados: ESPN. Mercado atualizado toda semana.' }));
+      'Dados: ESPN. Mercado atualizado toda semana.' }));
   }
 
   function rota() {
