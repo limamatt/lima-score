@@ -950,3 +950,12 @@ a.back{color:var(--good)}
   :root:not([data-theme="light"]) .fx-atr b.p-ruim{color:#ff6961}}
 :root[data-theme="dark"] .fx-atr b.p-top{color:#30d158}:root[data-theme="dark"] .fx-atr b.p-bom{color:#5fe07f}
 :root[data-theme="dark"] .fx-atr b.p-med{color:#ffd60a}:root[data-theme="dark"] .fx-atr b.p-baixo{color:#ff9f0a}:root[data-theme="dark"] .fx-atr b.p-ruim{color:#ff6961}
+
+/* ficha: o que importa em cada posição */
+.fx-t.fx-sec{opacity:.55;filter:saturate(.7)}
+.fx-t.fx-key{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.fx-grp{font-size:.74rem;font-weight:700;color:var(--good);padding:.5rem 0 .2rem}.fx-grp.sec{color:var(--muted)}
+/* melhores momentos */
+.hl-btn{display:flex;align-items:center;gap:.75rem;margin:.8rem 0 0;padding:.8rem 1rem;border-radius:16px;background:var(--surface);box-shadow:var(--sombra);text-decoration:none;color:var(--fg)}
+.hl-play{width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;background:#ff0033;color:#fff;font-size:.95rem;flex:none;padding-left:2px}
+.hl-btn b{display:block;font-size:.95rem}.hl-btn small{font-size:.75rem;color:var(--muted)}

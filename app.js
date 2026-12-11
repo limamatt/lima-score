@@ -1383,6 +1383,12 @@
       el('div', { class: 'dq-av av-wrap' }, avatar(x.nome, t ? t.nome : '', x.camisa, 64), escudo(x.clube, 'md')),
       el('div', null, el('h1', { class: 'jg-h1', text: x.nome }),
         el('div', { class: 'small' }, el('a', { href: '#clube-' + x.clube, text: t ? t.nome : '' }), x.pos ? ` · ${posNome(x)}` : '', x.camisa ? ` · camisa ${x.camisa}` : ''))));
+    // melhores momentos: busca no YouTube pelo nome, clube e ano (o vídeo fica no YouTube, não no site)
+    const ano = (D.temporada && D.temporada.inicio ? D.temporada.inicio.slice(0, 4) : new Date().getFullYear());
+    const q = encodeURIComponent(`${x.nome} ${t ? t.nome : ''} melhores momentos gols lances ${ano}`);
+    app.append(el('a', { class: 'hl-btn', href: 'https://www.youtube.com/results?search_query=' + q, target: '_blank', rel: 'noopener' },
+      el('span', { class: 'hl-play', 'aria-hidden': 'true', text: '▶' }),
+      el('span', null, el('b', { text: `Melhores momentos de ${x.nome.split(' ')[0]} em ${ano}` }), el('small', { text: 'Abre os vídeos no YouTube' }))));
     if (!FIC) carregarFichas();
     const fx = fichaScout(x);
     if (fx) app.append(fx);
@@ -2236,14 +2242,26 @@
     card.append(el('div', { class: 'fx-top' },
       el('div', { class: 'fx-atr' }, Object.entries(f.atr).map(([k, v]) => el('div', null, el('small', { text: k }), el('b', { class: cor(v), text: String(v) })))),
       el('div', { class: 'fx-ov ' + cor(f.ov) }, el('b', { text: String(f.ov) }), el('small', { text: 'Geral' }))));
-    const ord = f.ind.slice().sort((a, b) => b[4] - a[4]);
-    card.append(el('div', { class: 'fx-h' }, el('b', { text: 'Mosaico' }), el('small', { text: 'do melhor para o pior, por 90 min' })),
-      el('div', { class: 'fx-mos' }, ord.map((i) => el('div', { class: 'fx-t ' + cor(i[4]) }, el('small', { text: i[1] }), el('b', { text: fmt(i) })))));
+    // números que mais pesam em cada posição (os mesmos que formam o Geral)
+    const CHAVE = {
+      Goleiro: ['df', 'pd', 'pp', 'pt'], Zagueiro: ['ds', 'it', 'co', 'du', 'aw', 'pp', 'pt'], Lateral: ['cz', 'kp', 'a', 'ds', 'it', 'drc', 'pp'],
+      Volante: ['ds', 'it', 'du', 'pp', 'pt', 'kp', 'rb'], Meia: ['kp', 'a', 'g', 'ch', 'pp', 'pt', 'drc'], Ponta: ['drc', 'kp', 'g', 'a', 'ch', 'cz'],
+      Centroavante: ['g', 'ca', 'ch', 'conv', 'aw', 'a', 'kp'] };
+    const chave = new Set(CHAVE[f.f] || []);
+    const posPl = { Goleiro: 'goleiro', Zagueiro: 'zagueiro', Lateral: 'lateral', Volante: 'volante', Meia: 'meia', Ponta: 'ponta', Centroavante: 'centroavante' }[f.f] || 'a posição';
+    const ord = f.ind.slice().sort((a, b) => (chave.has(b[0]) - chave.has(a[0])) || (b[4] - a[4]));
+    card.append(el('div', { class: 'fx-h' }, el('b', { text: 'Mosaico' }), el('small', { text: 'por 90 min · ★ = essencial para ' + posPl })),
+      el('div', { class: 'fx-mos' }, ord.map((i) => el('div', { class: 'fx-t ' + cor(i[4]) + (chave.has(i[0]) ? ' fx-key' : ' fx-sec') },
+        el('small', { text: (chave.has(i[0]) ? '★ ' : '') + i[1] }), el('b', { text: fmt(i) })))));
+    const linha = (i) => el('div', { class: 'fx-l' },
+      el('span', { class: 'fx-n', text: i[1] }), el('span', { class: 'fx-v num', text: fmt(i) }),
+      el('span', { class: 'fx-b' }, el('i', { class: cor(i[4]), style: `left:${i[4]}%` })),
+      el('span', { class: 'fx-p ' + cor(i[4]), text: 'P' + i[4] }));
+    const ess = f.ind.filter((i) => chave.has(i[0])), out = f.ind.filter((i) => !chave.has(i[0]));
     card.append(el('div', { class: 'fx-h' }, el('b', { text: 'Indicadores' }), el('small', { text: `percentil entre os ${f.n} ${f.f.toLowerCase()}s da Série A` })),
-      el('div', { class: 'fx-ind' }, f.ind.map((i) => el('div', { class: 'fx-l' },
-        el('span', { class: 'fx-n', text: i[1] }), el('span', { class: 'fx-v num', text: fmt(i) }),
-        el('span', { class: 'fx-b' }, el('i', { class: cor(i[4]), style: `left:${i[4]}%` })),
-        el('span', { class: 'fx-p ' + cor(i[4]), text: 'P' + i[4] })))));
+      el('div', { class: 'fx-ind' },
+        ess.length ? el('div', { class: 'fx-grp', text: `★ Essenciais para ${posPl}` }) : null, ess.map(linha),
+        out.length ? el('div', { class: 'fx-grp sec', text: 'Outros números' }) : null, out.map(linha)));
     card.append(el('p', { class: 'small', style: 'margin:.6rem 0 0', text: 'Geral: nível de 0 a 99 na função, comparando com jogadores de 16 ligas e ajustando pela força da liga. Atributos e indicadores: percentil na Série A. Dados: ESPN.' }));
     return card;
   }
