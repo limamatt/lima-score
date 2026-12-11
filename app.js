@@ -2433,17 +2433,17 @@
     'por.1': 'Europa', 'bel.1': 'Europa', 'usa.1': 'Outras', 'mex.1': 'Outras', 'ksa.1': 'Outras' };
   const corNivel = (n) => (n >= 75 ? 'n-top' : n >= 60 ? 'n-bom' : n >= 45 ? 'n-med' : 'n-baixo');
   function telaJanela(app) {
-    app.append(el('div', { class: 'eyebrow', text: 'Janela de Transferências 2027' }), el('h1', { class: 'jn-h1', text: { montar: 'Monte seu time 2027', raiox: 'Carências dos clubes', scout: 'Scout por carência' }[estado.janModo || 'scout'] }),
-      el('p', { class: 'small jn-sub', text: estado.janModo === 'raiox' ? 'As posições em que o titular de cada clube mais fica abaixo da média da Série A. Toque numa carência para ver os reforços.' : estado.janModo === 'montar' ? 'Escolha o clube, troque quem quiser por jogadores do Brasil e do mundo e veja na hora quantos pontos o time faria.' : 'Escolha o clube: o robô mostra as posições mais fracas do time e quem, no Brasil e no mundo, mais melhoraria cada uma.' }));
+    app.append(el('div', { class: 'eyebrow', text: 'Janela de Transferências 2027' }), el('h1', { class: 'jn-h1', text: { montar: 'Monte seu time 2027', scout: 'Scout por carência' }[estado.janModo || 'scout'] }),
+      el('p', { class: 'small jn-sub', text: estado.janModo === 'montar' ? 'Escolha o clube, troque quem quiser por jogadores do Brasil e do mundo e veja na hora quantos pontos o time faria.' : 'Escolha o clube: o robô mostra as posições mais fracas do time e quem, no Brasil e no mundo, mais melhoraria cada uma.' }));
     if (!JAN) { app.append(el('p', { class: 'small', text: 'Carregando o mercado…' })); return; }
     const clubes = JAN.clubes || [];
     if (!clubes.length) { app.append(el('p', { class: 'small', text: 'O mercado ainda está sendo montado. Volte em alguns minutos.' })); return; }
     let c = clubes.find((x) => String(x.id) === String(estado.janClube)) || clubes[0];
+    if (estado.janModo === 'raiox') estado.janModo = 'scout';
     const modo = estado.janModo || 'scout';
     app.append(el('div', { class: 'seg', role: 'group', 'aria-label': 'Ferramenta', style: 'margin-bottom:.8rem;grid-template-columns:1fr 1fr 1fr' },
-      [['raiox', 'Carências'], ['scout', 'Scout'], ['montar', 'Monte seu time']].map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(modo === k), text: t,
+      [['scout', 'Scout'], ['montar', 'Monte seu time']].map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(modo === k), text: t,
         onclick: () => { estado.janModo = k; render(); } }))));
-    if (modo === 'raiox') { raioX(app, clubes); return; }
     // escolha do clube
     const fila = el('div', { class: 'jn-clubes', role: 'tablist' });
     clubes.forEach((x) => fila.append(el('button', { type: 'button', class: 'jn-cl' + (x === c ? ' on' : ''), title: x.nome, 'aria-label': x.nome,
