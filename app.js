@@ -1381,14 +1381,14 @@
     const iniciais = (x.nome || '?').split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
     app.append(el('header', { class: 'card jg-ficha' },
       el('div', { class: 'dq-av av-wrap' }, avatar(x.nome, t ? t.nome : '', x.camisa, 64), escudo(x.clube, 'md')),
-      el('div', null, el('h1', { class: 'jg-h1', text: x.nome }),
+      el('div', null, el('h1', { class: 'jg-h1', text: x.nome }), x.nomeCompleto ? el('div', { class: 'jg-nc', text: x.nomeCompleto }) : null,
         el('div', { class: 'small' }, el('a', { href: '#clube-' + x.clube, text: t ? t.nome : '' }), x.pos ? ` · ${posNome(x)}` : '', x.camisa ? ` · camisa ${x.camisa}` : ''))));
     // melhores momentos: busca no YouTube pelo nome, clube e ano (o vídeo fica no YouTube, não no site)
     const ano = (D.temporada && D.temporada.inicio ? D.temporada.inicio.slice(0, 4) : new Date().getFullYear());
-    const q = encodeURIComponent(`${x.nome} ${t ? t.nome : ''} melhores momentos gols lances ${ano}`);
+    const q = encodeURIComponent(`${x.nomeCompleto && x.nomeCompleto.length < 26 ? x.nomeCompleto : x.nome} ${t ? t.nome : ''} melhores momentos gols lances ${ano}`);
     app.append(el('a', { class: 'hl-btn', href: 'https://www.youtube.com/results?search_query=' + q, target: '_blank', rel: 'noopener' },
       el('span', { class: 'hl-play', 'aria-hidden': 'true', text: '▶' }),
-      el('span', null, el('b', { text: `Melhores momentos de ${x.nome.split(' ')[0]} em ${ano}` }), el('small', { text: 'Abre os vídeos no YouTube' }))));
+      el('span', null, el('b', { text: `Melhores momentos de ${x.nome} em ${ano}` }), el('small', { text: 'Abre os vídeos no YouTube' }))));
     if (!FIC) carregarFichas();
     const fx = fichaScout(x);
     if (fx) app.append(fx);
@@ -2553,6 +2553,8 @@
       const r = await fetch('data/jogadores.json?t=' + Date.now(), { cache: 'no-store' });
       P = r.ok ? await r.json() : { jogadores: [] };
     } catch (e) { P = { jogadores: [] }; }
+    // apelido (nome popular, do Cartola) vira o nome de exibição; o nome completo fica guardado
+    (P.jogadores || []).forEach((x) => { if (x.apelido) { x.nomeCompleto = x.nome; x.nome = x.apelido; } });
     jogCarregando = false;
     if (D && ['jogadores', 'jogador'].includes(rota().tela)) render();
   }

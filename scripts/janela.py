@@ -96,7 +96,7 @@ def serie_a(jog, idades):
         s = {M[k]: v for k, v in x.items() if k in M and v}
         if x.get("pos") != "Goleiro":
             s.pop("gs", None)
-        out.append(dict(id=x["id"], n=x["nome"], f=x["pos"], lado=x.get("lado"), clube=x["clube"], cam=x.get("camisa"), i=(idades.get(x["id"]) or {}).get("i"),
+        out.append(dict(id=x["id"], n=x.get("apelido") or x["nome"], f=x["pos"], lado=x.get("lado"), clube=x["clube"], cam=x.get("camisa"), i=(idades.get(x["id"]) or {}).get("i"),
                         nac=(idades.get(x["id"]) or {}).get("nac"), liga="bra.1", forca=FORCA_SERIE_A, nota=x.get("nota"), s=s, est=False))
     return out
 

@@ -959,3 +959,4 @@ a.back{color:var(--good)}
 .hl-btn{display:flex;align-items:center;gap:.75rem;margin:.8rem 0 0;padding:.8rem 1rem;border-radius:16px;background:var(--surface);box-shadow:var(--sombra);text-decoration:none;color:var(--fg)}
 .hl-play{width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;background:#ff0033;color:#fff;font-size:.95rem;flex:none;padding-left:2px}
 .hl-btn b{display:block;font-size:.95rem}.hl-btn small{font-size:.75rem;color:var(--muted)}
+.jg-nc{font-size:.85rem;color:var(--muted);margin:-.1rem 0 .2rem}

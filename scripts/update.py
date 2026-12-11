@@ -911,6 +911,10 @@ def montar_jogadores(saida_jogos):
             if len(achou) == 1:
                 usados.add(id(achou[0]))
                 r["_pos_cartola"] = achou[0].get("pos")
+                ap = (achou[0].get("apelido") or "").strip()
+                sem_acento = lambda x: "".join(ch for ch in __import__("unicodedata").normalize("NFD", x.lower()) if __import__("unicodedata").category(ch) != "Mn")
+                if ap and sem_acento(ap) != sem_acento(r.get("nome") or ""):
+                    r["apelido"] = ap   # nome popular (Cartola): "Arrascaeta" para "Giorgian de Arrascaeta"
                 r["assist"] = int(achou[0].get("A") or 0)
                 r["assist_fonte"] = "cartola"
     except FileNotFoundError:
