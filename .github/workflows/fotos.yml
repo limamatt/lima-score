@@ -16,9 +16,8 @@ jobs:
       - run: |
           git config user.name "lima-robo"
           git config user.email "robo@users.noreply.github.com"
+          git add data/fotos.json && git commit -qm "Fotos dos jogadores (licença livre)" || exit 0
           for i in 1 2 3 4 5; do
-            git pull -q --rebase origin main || true
-            git add data/fotos.json && git commit -qm "Fotos dos jogadores (licença livre)" || exit 0
-            git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
             sleep 8
           done
