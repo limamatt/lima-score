@@ -67,15 +67,13 @@ def main():
             cand = idx.get(norm(n), set())
             if not cand:
                 continue
-            # 1) o clube bate com algum time dele no Wikidata
-            ok = {img for time_, img in cand if clube and clube in time_}
+            # o clube atual precisa estar no histórico dele no Wikidata, e o nome do arquivo da foto
+            # precisa ter uma parte do nome do jogador (evita homônimos e fotos de outra pessoa)
+            partes = {t for t in norm(" ".join(filter(None, nomes))).split() if len(t) >= 4}
+            arq = lambda img: norm(urllib.parse.unquote(img.rsplit("/", 1)[-1]).replace("_", " "))
+            ok = {img for time_, img in cand if clube and clube in time_ and any(t in arq(img) for t in partes)}
             if len(ok) == 1:
                 achou = ok.pop()
-                break
-            # 2) nome completo (2+ palavras) que só aparece para uma pessoa
-            imgs = {img for _, img in cand}
-            if len(norm(n).split()) >= 2 and len(imgs) == 1:
-                achou = imgs.pop()
                 break
         if achou:
             fotos[x["id"]] = achou
