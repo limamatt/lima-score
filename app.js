@@ -2271,16 +2271,14 @@
     app.append(el('div', { class: 'jn-lbl', text: 'Ou escolha a posição' }),
       el('div', { class: 'jn-fn' }, FN.map((f) => el('button', { type: 'button', class: f === funcao ? 'on' : '', onclick: () => { estado.janFuncao = f; estado.janVaga = -1; render(); }, text: f }))));
     // filtros
-    const idade = estado.janIdade || 'todas', reg = estado.janRegiao || 'Todas';
+    const reg = estado.janRegiao || 'Todas';
     const chip = (grupo, val, rot, atual) => el('button', { type: 'button', class: val === atual ? 'on' : '', text: rot, onclick: () => { estado[grupo] = val; render(); } });
     app.append(el('div', { class: 'jn-filtros' },
-      el('div', null, el('span', { text: 'Idade' }), chip('janIdade', 'todas', 'Todas', idade), chip('janIdade', '23', 'Até 23', idade), chip('janIdade', '28', 'Até 28', idade), chip('janIdade', '31', 'Até 31', idade)),
       el('div', null, el('span', { text: 'Onde' }), ['Todas', 'Brasil', 'América do Sul', 'Europa', 'Outras'].map((r) => chip('janRegiao', r, r, reg)))));
     // sugestões
     const base = alvo ? alvo.nivel : 0;
     let lista = ((JAN.banco || {})[funcao] || []).filter((p) => String(p.clube) !== String(c.id) && p.nivel > base);
     if (alvo && alvo.lado && (funcao === 'Lateral' || funcao === 'Ponta')) lista = lista.filter((p) => !p.lado || p.lado === alvo.lado);
-    if (idade !== 'todas') lista = lista.filter((p) => p.i && p.i <= +idade);
     if (reg !== 'Todas') lista = lista.filter((p) => REGIAO[p.liga] === reg);
     lista = lista.slice(0, 10);
     const titulo = alvo ? `Reforços para ${alvo.rotulo.toLowerCase()}` : `Melhores ${funcao.toLowerCase()}s do mercado`;

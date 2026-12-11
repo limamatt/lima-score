@@ -780,3 +780,67 @@ a.team.sigla{gap:.35rem;flex-direction:row!important;flex-wrap:nowrap;align-item
 .jn-nv b{font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1;background:none!important}
 .jn-nv small{font-size:.68rem;font-weight:800;color:var(--good)}
 .jn-nota{margin-top:.6rem}
+
+/* ================= Tema Apple =================
+   Fonte do sistema (SF Pro no iPhone/Mac; Inter nos outros), fundo cinza-claro, cartões brancos
+   arredondados sem borda, barras translúcidas com desfoque, controles no estilo iOS. */
+:root{
+  --bg:#f5f5f7; --surface:#ffffff; --surface-2:#f5f5f7; --fg:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea;
+  --pitch:#1d1d1f; --pitch-2:#000; --pitch-ink:#ffffff; --chalk:#ffffff;
+  --accent:#0071e3; --accent-ink:#fff; --link:#0071e3;
+  --good:#248a3d; --info:#0071e3; --teal:#0a7d84; --warn:#c93400; --bad:#d70015;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;
+  --radius:18px; --sombra:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);
+  --vidro:rgba(255,255,255,.78);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000; --surface:#1c1c1e; --surface-2:#2c2c2e; --fg:#f5f5f7; --muted:#98989d; --line:#38383a;
+  --pitch:#3a3a3c; --pitch-2:#2c2c2e; --pitch-ink:#f5f5f7; --accent:#2997ff; --link:#2997ff;
+  --good:#30d158; --info:#2997ff; --teal:#40c8e0; --warn:#ff9f0a; --bad:#ff453a;
+  --sombra:none; --vidro:rgba(22,22,23,.78); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#000; --surface:#1c1c1e; --surface-2:#2c2c2e; --fg:#f5f5f7; --muted:#98989d; --line:#38383a;
+  --pitch:#3a3a3c; --pitch-2:#2c2c2e; --pitch-ink:#f5f5f7; --accent:#2997ff; --link:#2997ff;
+  --good:#30d158; --info:#2997ff; --teal:#40c8e0; --warn:#ff9f0a; --bad:#ff453a; --sombra:none; --vidro:rgba(22,22,23,.78)}
+body{font-family:var(--body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter-spacing:-.011em}
+/* sem caixa-alta condensada: títulos em caixa normal, peso forte, espaçamento justo */
+[class],h1,h2,h3,h4,th,button,b,small,span,label{text-transform:none!important}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.025em;line-height:1.08}
+h1{font-size:clamp(1.9rem,6vw,2.6rem)}
+.eyebrow{font-family:var(--body);font-weight:600;letter-spacing:-.005em;font-size:.82rem;color:var(--muted)}
+/* barra do topo translúcida */
+.topbar{background:var(--vidro);color:var(--fg);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line)}
+.brand-txt b{font-family:var(--display);font-weight:700;letter-spacing:-.02em;font-size:1.25rem}
+.brand-txt small{font-family:var(--body);font-weight:500;letter-spacing:0;font-size:.72rem;color:var(--muted);opacity:1}
+.tabs-top a{font-family:var(--body);font-weight:500;letter-spacing:-.01em;color:var(--fg);opacity:.8;border-radius:999px;padding:.4rem .85rem}
+.tabs-top a[aria-current="page"]{background:var(--fg);color:var(--bg);opacity:1}
+.sino{color:var(--fg)!important}
+/* abas de baixo translúcidas, ativa em azul */
+.tabs-bottom{background:var(--vidro);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+.tabs-bottom a{font-family:var(--body);font-weight:500;color:#8e8e93}
+.tabs-bottom a[aria-current="page"]{color:var(--accent)}
+/* cartões */
+.card{border:0!important;border-radius:var(--radius)!important;box-shadow:var(--sombra);background:var(--surface)}
+.game,.cen,.dq-t,.jn-v,.jn-cl{border-radius:16px}
+/* controles segmentados no estilo iOS */
+.seg{background:color-mix(in srgb,var(--muted) 14%,transparent)!important;border:0!important;border-radius:10px!important;padding:2px!important}
+.seg button{font-family:var(--body)!important;font-weight:500!important;letter-spacing:-.01em!important;border-radius:8px!important;color:var(--fg)!important;background:none!important}
+.seg button[aria-pressed="true"],.seg button.on,.seg button[aria-selected="true"]{background:var(--surface)!important;color:var(--fg)!important;box-shadow:0 1px 3px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04);font-weight:600!important}
+/* botões e pílulas */
+.btn{border-radius:999px}
+.jn-fn button.on,.jn-filtros button.on,.rounds button[aria-current],.rounds .on{background:var(--fg)!important;border-color:var(--fg)!important;color:var(--bg)!important}
+.jn-fn button,.jn-filtros button{border:0;background:color-mix(in srgb,var(--muted) 12%,transparent)}
+/* números e placares */
+.sc,.jn-nv b,.pc,.es-v b,.num{font-family:var(--display)!important;letter-spacing:-.02em}
+.sc.final{border-radius:10px}
+/* textos de títulos de seção que usavam a fonte condensada */
+.jn-h1,.jg-h1{font-family:var(--display)!important;font-weight:700!important;letter-spacing:-.03em!important}
+.jn-v-t b,.sigla-time,.game-row.curto .team span{font-family:var(--display)!important;letter-spacing:-.01em!important}
+a{color:inherit}
+
+.hero{background:linear-gradient(160deg,#1d1d1f,#3a3a3c)!important;color:#f5f5f7!important;border-radius:22px!important;box-shadow:var(--sombra)}
+.hero::before{display:none}
+.hero .eyebrow,.hero-rod{color:#2997ff!important;font-family:var(--display)!important;letter-spacing:-.01em!important}
+.hero h1{letter-spacing:-.035em!important}
+.jn-fn button.on,.jn-filtros button.on{background:var(--pitch)!important;border-color:var(--pitch)!important;color:var(--pitch-ink)!important}
