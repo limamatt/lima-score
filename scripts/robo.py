@@ -21,13 +21,29 @@ NOTICIAS = ROOT / "data" / "noticias.json"
 ARQUIVOS = ["data/site.json", "data/noticias.json", "data/videos.json", "data/estatisticas.json", "data/lives.json",
             "data/escalacoes.json", "data/jogadores.json", "data/vagas.json", "data/provaveis_ge.json", "data/arbitros_cbf.json", "data/gols_avisados.json", "data/cartola.json",
             "data/detalhes.json", "data/janela.json", "data/fichas.json", "data/fichas_mundo.json",
-            "data/highlights.json"]
+            "data/highlights.json", "data/estaduais.json"]
 DURACAO_MAX = int(5.5 * 3600)  # fica ligado enquanto houver jogo (limite de segurança: 5h30)
 INTERVALO = 30              # segundos entre conferências durante os jogos
 ESPACO_ENTRE_PUBLICACOES = 6 * 60  # site completo: no máximo a cada 6 min durante os jogos
 # (o GitHub Pages aceita cerca de 10 publicações por hora; o placar ao vivo vai por outro caminho)
 AO_VIVO = ROOT / "data" / "ao_vivo.json"
 ESTAT = ROOT / "data" / "estatisticas.json"
+ESTADUAIS = ROOT / "data" / "estaduais.json"
+
+
+def todos_jogos():
+    """Jogos do Brasileirão e dos estaduais (Carioca e Paulistão), para saber se há jogo agora."""
+    jogos = []
+    try:
+        jogos += json.loads(SITE.read_text(encoding="utf-8")).get("jogos", [])
+    except Exception:
+        pass
+    try:
+        for c in json.loads(ESTADUAIS.read_text(encoding="utf-8")).get("campeonatos", []):
+            jogos += [j for j in c.get("jogos", []) if j.get("data")]
+    except Exception:
+        pass
+    return jogos
 
 
 def rodar(script):
@@ -40,12 +56,8 @@ def git(*args, check=True):
 
 
 def ha_jogo_agora():
-    try:
-        site = json.loads(SITE.read_text(encoding="utf-8"))
-    except Exception:
-        return False
     agora = datetime.now(timezone.utc)
-    for j in site.get("jogos", []):
+    for j in todos_jogos():
         if j["status"] in ("IN_PLAY", "PAUSED"):
             return True
         # mesmo encerrado, segue ligado até 150 min após o início para a tabela oficial confirmar
@@ -56,12 +68,8 @@ def ha_jogo_agora():
 
 
 def jogo_rolando():
-    try:
-        site = json.loads(SITE.read_text(encoding="utf-8"))
-    except Exception:
-        return False
     agora = datetime.now(timezone.utc)
-    for j in site.get("jogos", []):
+    for j in todos_jogos():
         if j["status"] in ("IN_PLAY", "PAUSED"):
             return True
         if j["status"] != "FINISHED":
@@ -175,6 +183,7 @@ def main():
             rodar("cartola.py")         # assistências oficiais (Cartola/Globo)
             ultimo_cartola = time.time()
         rodar("update.py")              # placar, tabela e previsões
+        rodar("estaduais.py")           # Campeonato Carioca e Paulistão (Lima TV)
         if (volta == 0 and noticias_velhas()) or time.time() - ultima_noticia > 3600:
             rodar("noticias.py")        # notícias: no máximo 1 vez por hora
             ultima_noticia = time.time()

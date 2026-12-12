@@ -1,0 +1,13 @@
+{
+  "_leia": "Onde passa cada estadual na Lima TV. 'padrao' vale para todos os jogos; em 'jogos' dá para trocar os canais de um jogo específico, com a chave 'Casa x Fora' (nomes como aparecem na TV). Ex.: \"Flamengo x Vasco\": [\"Globo\", \"Premiere\"]",
+  "carioca": {
+    "_obs": "2026: Premiere todos os jogos, Globo e ge tv 1 por rodada, sportv 2 por rodada. Direitos de 2027 ainda não anunciados: conferir antes de janeiro.",
+    "padrao": ["Premiere"],
+    "jogos": {}
+  },
+  "paulista": {
+    "_obs": "2027: HBO Max transmite todos os jogos; Record, TNT e CazéTV têm jogos escolhidos por rodada.",
+    "padrao": ["HBO Max"],
+    "jogos": {}
+  }
+}

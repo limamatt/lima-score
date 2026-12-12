@@ -81,7 +81,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .block h2 { font-size: 38px; font-weight: 600; margin: 0 0 22px; color: rgba(255,255,255,.9); }
 
 /* Jogos da rodada */
-#matches { display: flex; gap: 26px; overflow: visible; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+#matches, .mrow { display: flex; gap: 26px; overflow: visible; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
 .match { width: 460px; flex: none; border-radius: 22px; padding: 22px 26px; background: rgba(255,255,255,.07);
   transition: transform .2s, background .2s, box-shadow .2s; }
 .match.focus { background: rgba(255,255,255,.18); transform: scale(1.06); box-shadow: 0 24px 44px rgba(0,0,0,.5); }

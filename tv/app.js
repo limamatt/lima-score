@@ -12,7 +12,8 @@
     {key: 'tv', name: 'TV Aberta', source: 'source:TV:1', bg: 'linear-gradient(135deg,#2a93ff,#0b5bd6)', fg: '#fff'},
     {key: 'youtube', name: 'YouTube', match: /youtube/i, bg: 'linear-gradient(135deg,#ff2a3d,#d4001b)', fg: '#fff'},
     {key: 'sky', name: 'Sky+', match: /sky/i, bg: 'linear-gradient(135deg,#23232e,#14141b)', fg: '#ff3346', ring: true},
-    {key: 'prime', name: 'Prime Video', match: /prime|amazon/i, bg: 'linear-gradient(135deg,#1fb0f2,#0d6fa3)', fg: '#fff'}
+    {key: 'prime', name: 'Prime Video', match: /prime|amazon/i, bg: 'linear-gradient(135deg,#1fb0f2,#0d6fa3)', fg: '#fff'},
+    {key: 'hbo', name: 'HBO Max', match: /hbo|^max$/i, bg: 'linear-gradient(135deg,#5b2cf5,#1a0a6b)', fg: '#fff'}
   ];
 
   // Canal de transmissão -> app que abre. yt: abre o vídeo ao vivo do Lima Score no YouTube, se houver.
@@ -26,6 +27,7 @@
     'amazon prime video': {app: 'prime'},
     'globo': {app: 'tv', sub: 'na TV Aberta'},
     'record': {app: 'tv', sub: 'na TV Aberta'},
+    'tnt': {app: 'sky', sub: 'no Sky+'},
     'sbt': {app: 'tv', sub: 'na TV Aberta'},
     'band': {app: 'tv', sub: 'na TV Aberta'},
     'disney+': {app: 'disney'},
@@ -41,6 +43,7 @@
   var LIVE = {IN_PLAY: 1, PAUSED: 1, LIVE: 1};
   var site = null, teams = {}, installed = {}, rows = [], cur = {row: 1, col: 0}, modalOpen = false, modalSel = 0;
   var memory = {};   // última coluna focada em cada fileira
+  var HL = 5;        // fileira dos melhores momentos (0 topo, 1 apps, 2 Brasileirão, 3 Carioca, 4 Paulistão, 5, 6 tabela)
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -57,7 +60,7 @@
   // ---------- Apps ----------
   // Acha o app instalado certo: nome exato primeiro; entre empatados, o app da loja antes da cópia embutida
   // do sistema (org.tizen.*), que em algumas TVs abre com erro.
-  var EXACT = {globoplay: /^globoplay$/i, youtube: /^youtube$/i, sky: /^sky\+?$/i, prime: /^(amazon )?prime video$/i};
+  var EXACT = {globoplay: /^globoplay$/i, youtube: /^youtube$/i, sky: /^sky\+?$/i, prime: /^(amazon )?prime video$/i, hbo: /^(hbo )?max$/i};
   function loadApps(done) {
     TV.apps(function (list) {
       APPS.forEach(function (a) {
@@ -182,14 +185,50 @@
       getJSON(DATA + 'jogadores.json', function (pj) {
         if (pj && pj.jogadores && pj.jogadores.length) { jogs = pj.jogadores; drawAll(); }
       });
+      getJSON(DATA + 'estaduais.json', function (e) {
+        if (e && e.campeonatos) { setEstaduais(e); drawAll(); schedule(); }
+      });
     });
   }
+
+  // ---------- Estaduais (Carioca e Paulistão) ----------
+  // Cada jogo vem com os dois times embutidos; eles entram no mesmo mapa de times do Brasileirão
+  // (com id "e<número>"), e assim todo o resto da tela funciona igual.
+  var est = [];
+  function setEstaduais(e) {
+    est = e.campeonatos || [];
+    est.forEach(function (c) { (c.jogos || []).forEach(function (j) {
+      if (typeof j.casa === 'object') { j.casa_t = j.casa; j.casa = j.casa.id; }
+      if (typeof j.fora === 'object') { j.fora_t = j.fora; j.fora = j.fora.id; }
+    }); });
+  }
+  function regTeams() {
+    est.forEach(function (c) { (c.jogos || []).forEach(function (j) {
+      if (j.casa_t) teams[j.casa] = j.casa_t;
+      if (j.fora_t) teams[j.fora] = j.fora_t;
+    }); });
+  }
+  // Jogos de um estadual para a fileira: resultados das últimas 36 h, ao vivo e os dos próximos 10 dias.
+  function estGames(c) {
+    var now = Date.now();
+    var list = (c.jogos || []).filter(function (j) {
+      var t = Date.parse(j.data);
+      if (LIVE[j.status]) return true;
+      if (j.status === 'FINISHED') return now - t < 36 * 3600000;
+      if (j.status === 'POSTPONED') return false;
+      return t - now < 10 * 86400000 && now - t < 3 * 3600000;
+    });
+    list.sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); });
+    return list.slice(0, 24);
+  }
+  function allEstGames() { var out = []; est.forEach(function (c) { out = out.concat(estGames(c)); }); return out; }
+  function label(j) { return j.camp ? j.camp + (j.fase ? ' · ' + j.fase : '') : 'Brasileirão · Rodada ' + j.rodada; }
 
   var refreshT;
   function schedule() {
     clearTimeout(refreshT);
     var soon = false, now = Date.now();
-    if (site) site.jogos.forEach(function (j) {
+    if (site) site.jogos.concat(allEstGames()).forEach(function (j) {
       var t = Date.parse(j.data);
       if (LIVE[j.status] || (t - now < 30 * 60000 && now - t < 150 * 60000)) soon = true;
     });
@@ -247,8 +286,8 @@
       box.appendChild(c);
     });
     // começa no mais recente, à esquerda; ▶ vai para os mais antigos
-    if (memory[3] == null || memory[3] >= list.length) memory[3] = 0;
-    if (cur.row !== 3) hlScroll(memory[3]);
+    if (memory[HL] == null || memory[HL] >= list.length) memory[HL] = 0;
+    if (cur.row !== HL) hlScroll(memory[HL]);
     var r = currentRound();
     $('hlTitle').textContent = 'Melhores momentos · Rodadas ' + (r - 1) + ' e ' + r;
   }
@@ -317,8 +356,8 @@
   function drawHero(j) {
     var h = teams[j.casa] || {}, a = teams[j.fora] || {};
     var live = LIVE[j.status], fin = j.status === 'FINISHED';
-    $('heroTag').innerHTML = live ? '<span class="live">Ao vivo</span> · Brasileirão' :
-      fin ? 'Encerrado · Brasileirão · Rodada ' + j.rodada : 'Próximo jogo · Brasileirão · Rodada ' + j.rodada;
+    $('heroTag').innerHTML = live ? '<span class="live">Ao vivo</span> · ' + esc(label(j)) :
+      (fin ? 'Encerrado · ' : 'Próximo jogo · ') + esc(label(j));
     var mid = (live || fin) ? '<div class="score">' + (j.gols_casa == null ? 0 : j.gols_casa) + ' – ' + (j.gols_fora == null ? 0 : j.gols_fora) + '</div>' : '<div class="vs">×</div>';
     $('heroMatch').innerHTML = '<div class="team"><img src="' + esc(h.escudo) + '">' + esc(h.nome) + '</div>' + mid +
       '<div class="team">' + esc(a.nome) + '<img src="' + esc(a.escudo) + '"></div>';
@@ -335,14 +374,24 @@
   }
 
   function drawMatches(r) {
-    $('roundTitle').textContent = 'Próximos jogos';
-    var box = $('matches'); box.innerHTML = '';
-    box.parentNode.style.display = r.jogos.length ? '' : 'none';
-    r.jogos.forEach(function (j) {
+    $('roundTitle').textContent = est.length ? 'Brasileirão · próximos jogos' : 'Próximos jogos';
+    drawMatchRow('matches', r.jogos);
+    for (var i = 0; i < 2; i++) {
+      var c = est[i], box = $('est' + i);
+      if (!c) { box.innerHTML = ''; box.parentNode.style.display = 'none'; continue; }
+      $('est' + i + 'Title').textContent = c.nome;
+      drawMatchRow('est' + i, estGames(c));
+    }
+  }
+
+  function drawMatchRow(id, jogos) {
+    var box = $(id); box.innerHTML = '';
+    box.parentNode.style.display = jogos.length ? '' : 'none';
+    jogos.forEach(function (j) {
       var live = LIVE[j.status], fin = j.status === 'FINISHED';
       var c = el('div', 'match');
       var right = live ? '<span class="live">● AO VIVO</span>' : fin ? 'Encerrado' : '';
-      c.innerHTML = '<div class="rd">Rodada ' + j.rodada + '</div><div class="when"><span>' + (fin || live ? (fin ? when(j).split(' · ')[0] : 'Agora') : when(j)) + '</span>' + right + '</div>' +
+      c.innerHTML = '<div class="rd">' + esc(j.camp ? (j.fase || j.camp) : 'Rodada ' + j.rodada) + '</div><div class="when"><span>' + (fin || live ? (fin ? when(j).split(' · ')[0] : 'Agora') : when(j)) + '</span>' + right + '</div>' +
         teamLine(j.casa, (fin || live) ? (j.gols_casa == null ? 0 : j.gols_casa) : null) +
         teamLine(j.fora, (fin || live) ? (j.gols_fora == null ? 0 : j.gols_fora) : null) +
         '<div class="chips">' + (fin ? ((j.video ? '<span class="chip hl">▶ Melhores momentos</span>' : '')) :
@@ -482,7 +531,7 @@
     if (live.length < 2) { document.body.className = document.body.className.replace(/ ?live/g, ''); return false; }
     if (document.body.className.indexOf('live') < 0) document.body.className += ' live';
     live.sort(function (x, y) { return (y.casa === MEU_TIME || y.fora === MEU_TIME) - (x.casa === MEU_TIME || x.fora === MEU_TIME); });
-    $('heroTag').innerHTML = '<span class="live">Ao vivo agora</span> · ' + live.length + ' jogos do Brasileirão';
+    $('heroTag').innerHTML = '<span class="live">Ao vivo agora</span> · ' + live.length + ' jogos';
     live.slice(0, 6).forEach(function (j) {
       var h = teams[j.casa] || {}, a = teams[j.fora] || {};
       var mine = j.casa === MEU_TIME || j.fora === MEU_TIME;
@@ -501,10 +550,14 @@
 
   function drawAll() {
     if (!site) return;
+    regTeams();
     var r = roundGames();
-    var fj = featured(r.jogos);
+    var eg = allEstGames();
+    var pool = r.jogos.concat(eg.filter(function (j) { return j.status !== 'FINISHED'; }));
+    pool.sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); });
+    var fj = featured(pool);
     if (fj) drawHero(fj); else drawOffSeason();
-    drawLive(r.jogos);
+    drawLive(r.jogos.concat(eg));
     drawMyTeam();
     drawMatches(r);
     drawHighlights();
@@ -519,6 +572,8 @@
       [].slice.call((document.body.className.indexOf('live') >= 0 ? $('liveBoard') : $('heroBtns')).children),
       [].slice.call($('dock').children),
       [].slice.call($('matches').children),
+      [].slice.call($('est0').children),
+      [].slice.call($('est1').children),
       [].slice.call($('highlights').children),
       [$('table')]
     ];
@@ -533,15 +588,15 @@
       if (!on) e.className = e.className.replace(/ ?focus/g, '');
     }); });
     // Rolagem vertical: o topo fica parado até sair do dock.
-    var tgt = [null, null, $('matches'), $('highlights'), $('table')][cur.row];
+    var tgt = [null, null, $('matches'), $('est0'), $('est1'), $('highlights'), $('table')][cur.row];
     var y = tgt && cur.row >= 2 ? -(tgt.parentNode.offsetTop - 70) : 0;
     $('page').style.transform = 'translateY(' + y + 'px)';
     $('brand').style.opacity = cur.row >= 2 ? 0 : 1;
     // Rolagem horizontal dos jogos
-    if (cur.row === 3) hlScroll(cur.col);
-    if (cur.row === 2) {
+    if (cur.row === HL) hlScroll(cur.col);
+    if (cur.row >= 2 && cur.row <= 4) {
       var shift = Math.max(0, cur.col - 2) * 486;
-      $('matches').style.transform = 'translateX(' + (-shift) + 'px)';
+      tgt.style.transform = 'translateX(' + (-shift) + 'px)';
     }
   }
 
