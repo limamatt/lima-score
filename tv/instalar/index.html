@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalar a Lima TV</title>
+<meta name="description" content="Como instalar a Lima TV, o app de futebol brasileiro, na sua TV Samsung.">
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#2a313c;--txt:#e6edf3;--sub:#9aa4b2;--ac:#18b35a;--ac2:#fdce03}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 -apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif}
+  .wrap{max-width:820px;margin:0 auto;padding:40px 20px 64px}
+  header{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+  header img{width:56px;height:56px}
+  h1{font-size:32px;line-height:1.2;margin:0}
+  .lead{color:var(--sub);font-size:18px;margin:12px 0 32px}
+  h2{font-size:22px;margin:40px 0 12px;display:flex;align-items:center;gap:12px}
+  h2 .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .dl{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .dl a{display:block;text-decoration:none;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;transition:border-color .15s}
+  .dl a:hover{border-color:var(--ac)}
+  .dl b{display:block;font-size:17px}
+  .dl span{color:var(--sub);font-size:14px}
+  .dl .btn{display:inline-block;margin-top:12px;background:var(--ac);color:#fff;border-radius:8px;padding:7px 14px;font-weight:600;font-size:15px}
+  .outros{color:var(--sub);font-size:14px;margin-top:10px}
+  .outros a{color:var(--sub)}
+  ol{margin:0;padding-left:22px}
+  li{margin:6px 0}
+  code{background:#0b0f14;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px}
+  .key{display:inline-block;background:#262d38;border:1px solid #3a4250;border-radius:6px;padding:0 8px;font-weight:600;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  td{border-top:1px solid var(--line);padding:10px 8px;vertical-align:top}
+  td:first-child{width:38%;font-weight:600}
+  tr:first-child td{border-top:0}
+  .nota{color:var(--sub);font-size:14px;margin-top:12px}
+  .aviso{border-left:4px solid var(--ac2);background:#1d1a0d;padding:12px 16px;border-radius:8px;margin-top:16px;font-size:15px}
+  footer{margin-top:48px;color:var(--sub);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+  @media (max-width:640px){.dl{grid-template-columns:1fr}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.svg" alt="">
+    <h1>Instalar a Lima TV</h1>
+  </header>
+  <p class="lead">A central do futebol brasileiro na sua TV Samsung: o que está ao vivo, onde passa, tabelas e melhores momentos. A instalação leva uns 15 minutos e é feita uma vez só. Depois, a Lima TV se atualiza sozinha.</p>
+
+  <h2><span class="n">1</span>Baixe os dois arquivos</h2>
+  <div class="dl">
+    <a href="https://github.com/reisxd/TizenBrewInstaller/releases/download/v1.1.3/TizenBrewInstaller-win-x64.exe">
+      <b>Instalador (Windows)</b>
+      <span>TizenBrew Installer · 56 MB · programa gratuito e aberto</span><br>
+      <span class="btn">Baixar</span>
+    </a>
+    <a href="LimaTV.wgt" download>
+      <b>Lima TV</b>
+      <span>LimaTV.wgt · 0,6 MB</span><br>
+      <span class="btn">Baixar</span>
+    </a>
+  </div>
+  <p class="outros">Usa Mac? Baixe o instalador para
+    <a href="https://github.com/reisxd/TizenBrewInstaller/releases/download/v1.1.3/TizenBrewInstaller-macos-arm64">Mac com chip Apple (M1 em diante)</a> ou
+    <a href="https://github.com/reisxd/TizenBrewInstaller/releases/download/v1.1.3/TizenBrewInstaller-macos-x64">Mac com Intel</a>.
+    Todas as versões: <a href="https://github.com/reisxd/TizenBrewInstaller/releases/latest">página oficial do TizenBrew Installer</a>.</p>
+
+  <h2><span class="n">2</span>Confira se você tem tudo</h2>
+  <div class="card"><table>
+    <tr><td>TV Samsung Smart TV</td><td>Modelo de 2017 em diante. Em TVs de 2024 em diante a instalação pode não funcionar.</td></tr>
+    <tr><td>Computador</td><td>Windows ou Mac, ligado na <b>mesma rede Wi-Fi</b> da TV.</td></tr>
+    <tr><td>Conta Samsung</td><td>A sua própria. Se não tiver, crie grátis em <a href="https://account.samsung.com" style="color:var(--txt)">account.samsung.com</a>.</td></tr>
+    <tr><td>Controle remoto</td><td>Você vai digitar números com ele.</td></tr>
+  </table></div>
+
+  <h2><span class="n">3</span>Descubra o IP do computador</h2>
+  <div class="card"><ol>
+    <li>No Windows, aperte a tecla <span class="key">Windows</span>, digite <code>cmd</code> e abra o <b>Prompt de Comando</b>.</li>
+    <li>Digite <code>ipconfig</code> e aperte <span class="key">Enter</span>.</li>
+    <li>No bloco <b>Wi-Fi</b>, anote o <b>Endereço IPv4</b> (algo como <code>192.168.0.15</code>).</li>
+  </ol>
+  <p class="nota">No Mac: Ajustes do Sistema → Wi-Fi → Detalhes da rede conectada → Endereço IP.</p></div>
+
+  <h2><span class="n">4</span>Ligue o modo desenvolvedor na TV</h2>
+  <div class="card"><ol>
+    <li>Na TV, abra <b>Aplicativos</b>.</li>
+    <li>Nessa tela, digite <span class="key">1</span> <span class="key">2</span> <span class="key">3</span> <span class="key">4</span> <span class="key">5</span> no controle. Controle sem números: aperte <span class="key">123</span> para abrir o teclado na tela.</li>
+    <li>Na janela <b>Developer mode</b>, mude para <b>On</b>, digite o IP do computador em <b>Host PC IP</b> e confirme.</li>
+    <li>Desligue a TV pelo botão de energia e ligue de novo. Se não funcionar, tire da tomada por 30 segundos.</li>
+    <li>Na tela de Aplicativos deve aparecer <b>Developer mode</b> no topo.</li>
+  </ol></div>
+
+  <h2><span class="n">5</span>Descubra o IP da TV</h2>
+  <div class="card"><ol>
+    <li><b>Configurações → Geral → Rede → Status da rede → Configurações de IP</b>.</li>
+    <li>Anote o <b>Endereço IP</b>. Os três primeiros números devem ser iguais aos do computador (ex.: <code>192.168.0</code>).</li>
+  </ol></div>
+
+  <h2><span class="n">6</span>Instale a Lima TV</h2>
+  <div class="card"><ol>
+    <li>Abra o <b>TizenBrew Installer</b>. Se o Windows avisar "O Windows protegeu o computador", clique em <b>Mais informações → Executar assim mesmo</b>.</li>
+    <li>Digite o <b>IP da TV</b> e conecte.</li>
+    <li>Escolha a opção de instalar um <b>arquivo .wgt próprio</b> (não a instalação do TizenBrew) e selecione o <code>LimaTV.wgt</code>.</li>
+    <li>Entre na <b>sua conta Samsung</b> quando o instalador pedir. Ela só serve para criar a autorização do app nessa TV.</li>
+    <li>Espere a mensagem de instalação concluída (1 a 3 minutos).</li>
+  </ol>
+  <div class="aviso">Nunca peça nem passe a senha da conta Samsung de ninguém. Cada pessoa usa a própria conta.</div></div>
+
+  <h2><span class="n">7</span>Pronto: abra e use</h2>
+  <div class="card"><table>
+    <tr><td><span class="key">◀</span> <span class="key">▶</span> <span class="key">▲</span> <span class="key">▼</span></td><td>Escolhe jogos, campeonatos e vídeos</td></tr>
+    <tr><td><span class="key">OK</span></td><td>Abre o jogo (já leva à transmissão), o campeonato ou o vídeo</td></tr>
+    <tr><td><span class="key">Voltar</span></td><td>Volta para a tela anterior ou fecha o vídeo</td></tr>
+    <tr><td>No vídeo: <span class="key">OK</span> e <span class="key">◀</span> <span class="key">▶</span></td><td>Pausa, continua e avança ou volta 10 segundos</td></tr>
+  </table>
+  <p class="nota">A Lima TV fica no fim da lista de Aplicativos. Para deixá-la na tela inicial, selecione o ícone, segure <span class="key">OK</span> e escolha Adicionar à tela inicial.</p></div>
+
+  <h2>Deu erro?</h2>
+  <div class="card"><table>
+    <tr><td>O instalador não acha a TV</td><td>Confira o mesmo Wi-Fi, o IP do computador digitado na TV e se a TV foi reiniciada depois do modo desenvolvedor.</td></tr>
+    <tr><td>Não aparece Developer mode</td><td>Abra Aplicativos de novo e digite 1 2 3 4 5 mais devagar.</td></tr>
+    <tr><td>Erro de certificado</td><td>Saia da conta Samsung no navegador, entre de novo e repita o passo 6.</td></tr>
+    <tr><td>Antivírus bloqueou o instalador</td><td>Permita o arquivo no antivírus só durante a instalação.</td></tr>
+    <tr><td>A Lima TV sumiu após atualizar a TV</td><td>Repita os passos 4 a 6, com a mesma conta Samsung.</td></tr>
+  </table></div>
+
+  <footer>Lima TV · projeto do Lima Score, em fase de testes. Não é um app oficial da Samsung, da CBF ou dos clubes.</footer>
+</div>
+</body>
+</html>
