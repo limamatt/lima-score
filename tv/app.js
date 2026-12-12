@@ -74,7 +74,22 @@
     });
   }
 
-  // Cada app usa o ícone original que o próprio app instalou na TV. Se a TV não fornecer, usa a cor e o nome.
+  // Ícone de cada app, nesta ordem:
+  // 1) arquivo oficial em tv/icons/<chave>.png no GitHub (se existir, tem prioridade);
+  // 2) o ícone que o próprio app instalou na TV (tentando também com "file://");
+  // 3) a cor e o nome do app.
+  var ICONS = 'https://raw.githubusercontent.com/limamatt/lima-score/main/tv/icons/';
+  function iconCandidates(a, app) {
+    var list = [];
+    if (window.PREVIEW_ICONS && window.PREVIEW_ICONS[a.key]) list.push(window.PREVIEW_ICONS[a.key]);
+    list.push(ICONS + a.key + '.png?v=' + Math.floor(Date.now() / 86400000));
+    if (app && app.icon && !a.source && TV.name === 'tizen') {
+      var ic = String(app.icon);
+      list.push(ic);
+      if (ic.charAt(0) === '/') list.push('file://' + ic);
+    }
+    return list;
+  }
   function drawDock() {
     var dock = $('dock'); dock.innerHTML = '';
     APPS.forEach(function (a) {
@@ -84,13 +99,17 @@
         t.style.background = a.bg;
         var w = el('div', 'word', esc(a.name)); w.style.color = a.fg; t.insertBefore(w, t.firstChild);
       }
-      if (app && app.icon && !a.source && (TV.name === 'tizen' || window.PREVIEW_ICONS)) {
-        t.style.background = '#1c1d22';
-        var img = new Image(); img.className = 'full';
-        img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); fallback(); };
-        img.src = (window.PREVIEW_ICONS && window.PREVIEW_ICONS[a.key]) || app.icon;
-        t.appendChild(img);
-      } else fallback();
+      var srcs = iconCandidates(a, app), i = 0;
+      var img = new Image(); img.className = 'full';
+      img.onload = function () { t.style.background = '#1c1d22'; t.className = t.className.replace(' ring', ''); };
+      img.onerror = function () {
+        i++;
+        if (i < srcs.length) { img.src = srcs[i]; return; }
+        if (img.parentNode) img.parentNode.removeChild(img);
+        fallback();
+      };
+      t.appendChild(img);
+      img.src = srcs[0];
       t.appendChild(el('div', 'label', esc(a.name)));
       if (!app) t.className += ' missing';
       t.onclick = function () { openApp(a.key); };
