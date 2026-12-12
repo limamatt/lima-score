@@ -104,13 +104,21 @@ def canais_do_jogo(camp, ev, casa, fora, manual):
 def fase(ev):
     comp = (ev.get("competitions") or [{}])[0]
     for n in comp.get("notes", []) or []:
-        if n.get("headline"):
-            return n["headline"]
+        h = str(n.get("headline") or "").strip().lower()
+        # a ESPN escreve em inglês ("2nd Leg - Flamengo advance 11-0 on aggregate"): fica só a parte que interessa
+        if h.startswith("1st leg"):
+            return "Jogo de ida"
+        if h.startswith("2nd leg"):
+            return "Jogo de volta"
+        if "penalties" in h:
+            return "Decidido nos pênaltis"
+        if h.startswith("final"):
+            return "Final"
     return ""
 
 
 def campeonato(camp, ano, manual):
-    url = API.format(lg=camp["liga"]) + f"?dates={ano}0101-{ano}0630&limit=500"
+    url = API.format(lg=camp["liga"]) + f"?dates={ano}&limit=500"  # a ESPN não aceita mais intervalo de datas; o ano inteiro funciona
     try:
         d = baixar(url)
     except Exception as e:
@@ -136,7 +144,51 @@ def campeonato(camp, ano, manual):
             "canais": canais_do_jogo(camp, ev, tc, tf, manual),
         })
     jogos.sort(key=lambda j: j["data"])
-    return {"id": camp["id"], "nome": camp["nome"], "curto": camp["curto"], "temporada": ano, "jogos": jogos}
+    return {"id": camp["id"], "nome": camp["nome"], "curto": camp["curto"], "temporada": ano, "jogos": jogos,
+            "tabela": tabela(camp, ano, jogos)}
+
+
+STANDINGS = "https://site.api.espn.com/apis/v2/sports/soccer/{lg}/standings?season={ano}"
+GRUPOS = {"group a": "Grupo A", "group b": "Grupo B", "group c": "Grupo C", "group d": "Grupo D"}
+
+
+def forma(jogos, tid):
+    """Últimos 5 resultados do time (V, E, D), do mais antigo para o mais recente."""
+    out = ""
+    for j in jogos:
+        if j["status"] != "FINISHED" or tid not in (j["casa"]["id"], j["fora"]["id"]):
+            continue
+        gc, gf = j["gols_casa"] or 0, j["gols_fora"] or 0
+        meu, deles = (gc, gf) if j["casa"]["id"] == tid else (gf, gc)
+        out += "V" if meu > deles else "E" if meu == deles else "D"
+    return out[-5:]
+
+
+def tabela(camp, ano, jogos):
+    """Classificação da ESPN, por grupo quando houver: [{grupo, times: [{id, nome, sigla, escudo, pos, pts, j, v, e, d, sg, forma}]}].
+    Se a ESPN não tiver a classificação, devolve lista vazia (a TV esconde a tabela)."""
+    try:
+        d = baixar(STANDINGS.format(lg=camp["liga"], ano=ano))
+    except Exception as e:
+        print(f"{camp['nome']}: classificação falhou ({e.__class__.__name__})", flush=True)
+        return []
+    grupos = []
+    for ch in d.get("children", []) or []:
+        nome = str(ch.get("name") or "")
+        grupo = GRUPOS.get(nome.strip().lower(), "" if "phase" in nome.lower() or "league" in nome.lower() else nome)
+        times = []
+        for e in (ch.get("standings") or {}).get("entries", []) or []:
+            t = time_(e)
+            st = {s.get("name"): s.get("value") for s in e.get("stats", []) or []}
+            num = lambda k: int(st.get(k) or 0)
+            t.update(pos=num("rank") or len(times) + 1, pts=num("points"), j=num("gamesPlayed"), v=num("wins"),
+                     e=num("ties"), d=num("losses"), sg=num("pointDifferential"), forma=forma(jogos, t["id"]))
+            times.append(t)
+        times.sort(key=lambda t: t["pos"])
+        # antes do primeiro jogo a ESPN às vezes manda a tabela vazia ou zerada: sem jogo disputado, não mostra
+        if times and any(t["j"] for t in times):
+            grupos.append({"grupo": grupo, "times": times})
+    return grupos
 
 
 def main():
