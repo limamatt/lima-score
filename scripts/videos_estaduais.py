@@ -4,8 +4,8 @@ Lima Score — melhores momentos do Carioca, do Paulistão, da Champions, da Pre
 Lê os envios dos canais do YouTube que publicam os melhores momentos dos estaduais, acha os vídeos
 "MELHORES MOMENTOS" de cada jogo encerrado (pelos dois times e pela data) e grava:
 - data/videos_estaduais.json: {id_do_jogo: {id, titulo, publicado, canal}} (o estaduais.py junta nos jogos);
-- o campo "video" de cada jogo em data/estaduais.json e data/europa.json (é o que a TV lê).
-(O europa.py e o estaduais.py também juntam os vídeos ao regravar os arquivos.)
+- o campo "video" de cada jogo em data/estaduais.json (é o que a TV lê).
+(O estaduais.py também junta os vídeos ao regravar o arquivo.)
 
 Usa a mesma chave YOUTUBE_API_KEY do videos.py. Cada página de 50 vídeos custa 1 unidade da cota,
 o robô só relê o que saiu depois da última busca (na primeira vez, os últimos 15 dias), busca no máximo
@@ -23,7 +23,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EST = ROOT / "data" / "estaduais.json"
-EUROPA = ROOT / "data" / "europa.json"
 OUT = ROOT / "data" / "videos_estaduais.json"
 API = "https://www.googleapis.com/youtube/v3"
 MAX_PAGINAS = 40
@@ -34,9 +33,6 @@ JANELA = timedelta(days=3)      # só procura se teve jogo encerrado nos último
 CANAIS = {
     "carioca": ["getv", "RecordRio.Oficial", "TV_FERJ"],
     "paulista": ["paulistao", "CazeTV", "TNTSportsBR"],
-    "ucl": ["SBTSports", "TNTSportsBR"],
-    "premier": ["espnbrasil", "CazeTV"],
-    "laliga": ["CazeTV"],
 }
 # canais cujos títulos às vezes não citam o campeonato ("ARSENAL VENCE O LIVERPOOL | MELHORES MOMENTOS")
 SEM_NOME_DO_CAMPEONATO = {"espnbrasil"}
@@ -44,9 +40,6 @@ SEM_NOME_DO_CAMPEONATO = {"espnbrasil"}
 CAMPEONATO = {
     "carioca": re.compile(r"CARIOCA|CARIOCAO"),
     "paulista": re.compile(r"PAULISTAO|CAMPEONATO PAULISTA"),
-    "ucl": re.compile(r"CHAMPIONS"),
-    "premier": re.compile(r"PREMIER LEAGUE|CAMPEONATO INGLES"),
-    "laliga": re.compile(r"LALIGA|LA LIGA|CAMPEONATO ESPANHOL"),
 }
 # ...e não pode ser de outra categoria (feminino, base, divisões de acesso)
 OUTRA_CATEGORIA = re.compile(r"FEMININ|WOMEN|PAULISTAO F\b|\bF \d{4}|SUB-?\d|COPINHA|\bA2\b|\bA3\b|SERIE B|SEGUNDA DIVISAO|TACA INDEPENDENCIA|"
@@ -160,7 +153,7 @@ def main():
         print("Vídeos dos estaduais: sem YOUTUBE_API_KEY.")
         return
     arquivos = {}
-    for arq in (EST, EUROPA):
+    for arq in (EST,):
         try:
             arquivos[arq] = json.loads(arq.read_text(encoding="utf-8"))
         except Exception:
@@ -254,7 +247,7 @@ def main():
             del videos[k]
         OUT.write_text(json.dumps(dict(jogos=videos, ultimo_visto=ultimo, playlists=playlists, ultima_busca=agora.isoformat(timespec="seconds")),
                                   ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"Vídeos dos estaduais e da Europa: {len(videos)} jogos com melhores momentos.")
+    print(f"Vídeos dos estaduais: {len(videos)} jogos com melhores momentos.")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,0 @@
-{
-  "_leia": "Onde passa cada campeonato (temporada 2026/27). 'padrao' vale para todos os jogos; em 'jogos' dá para trocar os canais de um jogo pelo id da ESPN ou por 'Casa x Fora'.",
-  "ucl": {"padrao": ["HBO Max", "TNT"], "jogos": {}},
-  "premier": {"padrao": ["ESPN", "Disney+"], "jogos": {}},
-  "laliga": {"padrao": ["CazéTV"], "jogos": {}}
-}
