@@ -266,3 +266,18 @@ body.hubon #brand, body.hubon #clock { z-index: 16; opacity: 1 !important; }
 #video .vtrack i{display:block;height:100%;width:0;background:#ff2a2a;transition:width .5s linear}
 #video .vk{font-size:26px;color:#cfd3dc}
 #video .vk b{color:#fff;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:6px;font-weight:600}
+
+/* muitos grupos (Libertadores, Sul-Americana): 4 por linha, sem a coluna "Últimos" */
+#table.grade { flex-wrap: wrap; column-gap: 40px; row-gap: 30px; }
+#table.grade .col { flex: 0 0 calc(25% - 30px); min-width: 0; }
+#table.grade .tr { font-size: 26px; height: 50px; }
+#table.grade .f { display: none; }
+#table.grade .tr .p { width: 40px; }
+#table.grade .tr .p i { display: none; }
+#table.grade .tr img { width: 32px; height: 32px; margin: 0 10px 0 0; }
+#table.grade .tr .n { width: 42px; }
+#table.grade .head .t { margin-left: 42px !important; }
+#table.grade .col .grp { font-size: 24px; margin-bottom: 4px; }
+#table.grade .tr:not(.head) > :nth-child(5), #table.grade .tr:not(.head) > :nth-child(6),
+#table.grade .tr.head > :nth-child(4), #table.grade .tr.head > :nth-child(5) { display: none; }
+#table.grade .tr .n { width: 50px; }

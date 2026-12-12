@@ -35,6 +35,8 @@ CANAIS = {
     "paulista": ["paulistao", "CazeTV", "TNTSportsBR"],
     "serieb": ["getv", "xsports.brasil", "espnbrasil", "redetv"],
     "copa": ["getv", "espnbrasil"],
+    "libertadores": ["getv", "espnbrasil"],
+    "sulamericana": ["espnbrasil", "getv"],
 }
 # canais cujos títulos às vezes não citam o campeonato ("ARSENAL VENCE O LIVERPOOL | MELHORES MOMENTOS")
 SEM_NOME_DO_CAMPEONATO = set()
@@ -44,6 +46,8 @@ CAMPEONATO = {
     "paulista": re.compile(r"PAULISTAO|CAMPEONATO PAULISTA"),
     "serieb": re.compile(r"SERIE B"),
     "copa": re.compile(r"COPA DO BRASIL"),
+    "libertadores": re.compile(r"LIBERTADORES"),
+    "sulamericana": re.compile(r"SUL-?AMERICANA"),
 }
 # ...e não pode ser de outra categoria (feminino, base, divisões de acesso)
 OUTRA_CATEGORIA = re.compile(r"FEMININ|WOMEN|PAULISTAO F\b|\bF \d{4}|SUB-?\d|COPINHA|\bA2\b|\bA3\b|SERIE B|SEGUNDA DIVISAO|TACA INDEPENDENCIA|"
@@ -161,7 +165,7 @@ def main():
         print("Vídeos dos estaduais: sem YOUTUBE_API_KEY.")
         return
     arquivos = {}
-    for arq in (EST, ROOT / "data" / "serieb.json"):
+    for arq in (EST, ROOT / "data" / "serieb.json", ROOT / "data" / "conmebol.json"):
         try:
             arquivos[arq] = json.loads(arq.read_text(encoding="utf-8"))
         except Exception:

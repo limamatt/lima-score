@@ -284,6 +284,9 @@
       getJSON(DATA + 'estaduais.json', function (e) {
         if (e && e.campeonatos) { estB = e.campeonatos; setEstaduais(); drawAll(); schedule(); }
       });
+      getJSON(DATA + 'conmebol.json', function (e) {
+        if (e && e.campeonatos) { estC = e.campeonatos; setEstaduais(); drawAll(); schedule(); }
+      });
     });
   }
 
@@ -316,7 +319,7 @@
   // ---------- Estaduais (Carioca e Paulistão) e Copa do Brasil ----------
   // Cada jogo vem com os dois times embutidos; eles entram no mesmo mapa de times do Brasileirão
   // (com id "e<número>"), e assim todo o resto da tela funciona igual.
-  var est = [], shownEst = [], estB = [];
+  var est = [], shownEst = [], estB = [], estC = [];   // estB: estaduais e Copa do Brasil; estC: Libertadores e Sul-Americana
   // time sem escudo na ESPN (clubes pequenos da Copa do Brasil): um escudo cinza com a sigla
   function semEscudo(t) {
     if (!t || t.escudo) return t;
@@ -327,7 +330,7 @@
     return t;
   }
   function setEstaduais() {
-    est = estB;
+    est = estB.concat(estC);
     est.forEach(function (c) {
       (c.jogos || []).forEach(function (j) {
         if (typeof j.casa === 'object') { j.casa_t = semEscudo(j.casa); j.casa = j.casa.id; }
@@ -355,12 +358,19 @@
     list.sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); });
     return list.slice(0, 24);
   }
-  function estGamesTela(c) {
+  function estGamesProx(c) {
     var l = estGames(c);
     if (l.length) return l;
     var now = Date.now();
     return (c.jogos || []).filter(function (j) { return j.status !== 'FINISHED' && j.status !== 'POSTPONED' && Date.parse(j.data) > now - 3 * 3600000; })
       .sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); }).slice(0, 24);
+  }
+  function estGamesTela(c) {
+    var l = estGamesProx(c);
+    if (l.length || !c.campeao_anterior) return l;
+    // edição encerrada e nada marcado: os últimos jogos, a final primeiro
+    return (c.jogos || []).filter(function (j) { return j.status === 'FINISHED'; })
+      .sort(function (a, b) { return Date.parse(b.data) - Date.parse(a.data); }).slice(0, 6);
   }
   function allEstGames() { var out = []; est.forEach(function (c) { out = out.concat(estGames(c)); }); return out; }
   function label(j) {
@@ -378,7 +388,11 @@
   var HUB = {
     regioes: {crumb: 'Bem-vindo', title: 'O que você quer ver?', cards: [
       {key: 'brasil', nome: 'Brasil', bg: '#fdce03', abre: 'brasil'},
-      {key: 'asul', nome: 'América do Sul', bg: 'linear-gradient(150deg,#1a3d86,#0d2257)', breve: true}
+      {key: 'asul', nome: 'América do Sul', bg: 'linear-gradient(150deg,#1a3d86,#0d2257)', abre: 'asul'}
+    ]},
+    asul: {crumb: 'América do Sul', title: 'Escolha o campeonato', cards: [
+      {key: 'libertadores', nome: 'Copa Libertadores', bar: '#c9a227', comp: 'libertadores'},
+      {key: 'sulamericana', nome: 'Copa Sul-Americana', bar: '#2f7de1', comp: 'sulamericana'}
     ]},
     brasil: {crumb: 'Brasil', title: 'Escolha o campeonato', cards: [
       {key: 'serieA', nome: 'Brasileirão Série A', bar: '#18b35a', comp: 'serieA'},
@@ -398,7 +412,7 @@
   var COMP = null, hubLevel = null, hubSel = 0, hubRow = 1, gSel = 0;
   try { COMP = localStorage.getItem('limatv.comp') || null; } catch (e) {}
   // campeonato guardado que saiu do app (ex.: os da Europa): volta para a escolha
-  if (COMP && !HUB.brasil.cards.some(function (c) { return c.comp === COMP; })) COMP = null;
+  if (COMP && !HUB.brasil.cards.concat(HUB.asul.cards).some(function (c) { return c.comp === COMP; })) COMP = null;
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
   function compGames(comp) {
@@ -423,7 +437,12 @@
       var acabou = lg.jogos.length && lg.jogos.every(function (j) { return j.status === 'FINISHED'; });
       var lider = lg.times.slice().sort(function (x, y) { return x.pos - y.pos; })[0];
       desc = acabou && lider ? 'Campeão: ' + lider.nome : (next ? 'Rodada ' + next.rodada : '');
-    } else if (card.comp) desc = next && next.fase ? next.fase : '';
+    } else if (card.comp) {
+      desc = next && next.fase ? next.fase : '';
+      var ec = est.filter(function (x) { return x.id === card.comp; })[0];
+      var fim = ec && ec.campeao_anterior && !next && !live && String(ec.campeao_anterior.ano) === String(ec.temporada);
+      if (fim) return {desc: 'Campeão: ' + ec.campeao_anterior.nome, st: 'Edição ' + ec.temporada + ' encerrada', on: false};
+    }
     if (live) return {desc: desc, st: '● Ao vivo agora', on: true};
     if (next) { var d = new Date(Date.parse(next.data)); return {desc: desc, st: 'Próximo jogo: ' + d.getDate() + ' ' + MESES[d.getMonth()], on: false}; }
     return {desc: desc, st: ehLiga(card.comp) ? 'Temporada encerrada' : 'Sem jogos marcados', on: false};
@@ -660,6 +679,17 @@
   // Estadual sem jogo nos próximos dias (ou temporada ainda não divulgada)
   function drawEstEmpty() {
     var c = shownEst[0], nome = c ? c.nome : (COMP === 'carioca' ? 'Campeonato Carioca' : 'Paulistão');
+    var ca = c && c.campeao_anterior;
+    var acabou = c && c.jogos && c.jogos.length && c.jogos.every(function (j) { return j.status === 'FINISHED'; });
+    if (ca && acabou && String(ca.ano) === String(c.temporada)) {
+      $('heroTag').textContent = 'Fim da ' + (c.curto || c.nome) + ' ' + ca.ano;
+      $('heroMatch').innerHTML = '<div class="team"><img src="' + esc(ca.escudo) + '">' + esc(ca.nome) + '</div>';
+      $('heroInfo').textContent = 'Campeão · Até a próxima edição!';
+      $('heroBtns').innerHTML = '';
+      document.documentElement.style.setProperty('--c1', {libertadores: '#5a4510', sulamericana: '#12366b'}[COMP] || '#3a3d48');
+      document.documentElement.style.setProperty('--c2', '#2a2140');
+      return;
+    }
     var now = Date.now(), next = null;
     (c ? c.jogos : []).forEach(function (j) { var t = Date.parse(j.data); if (t > now && (!next || t < Date.parse(next.data))) next = j; });
     $('heroTag').textContent = nome;
@@ -776,12 +806,13 @@
           '</span><span class="f">' + forma + '</span></div>';
       }).join('') + '</div>';
     }
-    if (br) { $('table').innerHTML = col(list.slice(0, 10)) + col(list.slice(10)); $('tableWrap').parentNode.style.display = ''; }
+    if (br) { $('table').classList.remove('grade'); $('table').innerHTML = col(list.slice(0, 10)) + col(list.slice(10)); $('tableWrap').parentNode.style.display = ''; }
     else {
       // estadual: um grupo por coluna; tabela única é dividida ao meio, como a do Brasileirão
       var g = estTable(), html = '';
       if (g.length === 1) { var ts = g[0].times, m = Math.ceil(ts.length / 2); html = col(ts.slice(0, m)) + col(ts.slice(m)); }
       else g.forEach(function (x) { html += col(x.times, x.grupo); });
+      $('table').classList[g.length > 2 ? 'add' : 'remove']('grade');
       $('table').innerHTML = html;
       $('tableWrap').parentNode.style.display = html ? '' : 'none';
     }
@@ -841,6 +872,14 @@
     }
     if (!jogou) {
       g.forEach(function (x) { html += '<div class="ln"><div class="k">' + esc(x.grupo || 'Participantes') + '</div><div class="v">' + x.times.length + ' times</div></div>'; });
+      box.innerHTML = html; box.style.display = ''; return;
+    }
+    if (c.jogadores && c.jogadores.length) {
+      var antes = site; site = {jogadores: c.jogadores};
+      var lg = lideres('gols'), la = lideres('assist');
+      site = antes;
+      html += linhaLider(lg && lg.quem.length > 1 ? 'Artilheiros' : 'Artilheiro', lg, 'gols');
+      html += linhaLider(la && la.quem.length > 1 ? 'Líderes em assistências' : 'Líder em assistências', la, 'assist.');
       box.innerHTML = html; box.style.display = ''; return;
     }
     g.forEach(function (x) {

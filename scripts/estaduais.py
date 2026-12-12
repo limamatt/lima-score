@@ -68,9 +68,13 @@ def status(ev):
 def time_(c):
     t = c.get("team") or {}
     logo = t.get("logo") or ((t.get("logos") or [{}])[0].get("href", ""))
+    nome = t.get("shortDisplayName") or t.get("displayName") or "?"
+    # nome curto cortado pela ESPN ("Boca "): usa o completo quando ele é curto
+    if nome != nome.strip() and len(t.get("displayName") or "") <= 18:
+        nome = t["displayName"]
     return {
         "id": "e" + str(t.get("id", "")),
-        "nome": t.get("shortDisplayName") or t.get("displayName") or "?",
+        "nome": nome.strip(),
         "sigla": (t.get("abbreviation") or "")[:3].upper(),
         "escudo": logo,
         "completo": t.get("displayName") or "",   # nome completo, para achar o time nos títulos dos vídeos
@@ -142,9 +146,10 @@ def campeonato(camp, ano, manual):
             continue
         tc, tf = time_(casa), time_(fora)
         f = fase(ev)
-        if camp.get("copa"):
-            nome_copa(tc); nome_copa(tf)
-            etapa = FASES_COPA.get(((ev.get("season") or {}).get("slug") or ""), "")
+        if camp.get("copa") or camp.get("fases"):
+            if camp.get("copa"):
+                nome_copa(tc); nome_copa(tf)
+            etapa = (camp.get("fases") or FASES_COPA).get(((ev.get("season") or {}).get("slug") or ""), "")
             f = etapa + (" · " + f.lower() if f and etapa and f != "Final" else "") if etapa else f
         jogos.append({
             "id": "e" + str(ev.get("id")),
@@ -158,7 +163,7 @@ def campeonato(camp, ano, manual):
         })
     jogos.sort(key=lambda j: j["data"])
     c = {"id": camp["id"], "nome": camp["nome"], "curto": camp["curto"], "temporada": ano, "jogos": jogos,
-         "tabela": [] if camp.get("copa") else tabela(camp, ano, jogos)}
+         "tabela": [] if camp.get("copa") and not camp.get("grupos") else tabela(camp, ano, jogos)}
     if camp.get("copa"):
         c["campeao_anterior"] = campeao(camp, ano - 1)
     return c
