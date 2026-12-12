@@ -13,7 +13,8 @@
     {key: 'youtube', name: 'YouTube', match: /youtube/i, bg: 'linear-gradient(135deg,#ff2a3d,#d4001b)', fg: '#fff'},
     {key: 'sky', name: 'Sky+', match: /sky/i, bg: 'linear-gradient(135deg,#23232e,#14141b)', fg: '#ff3346', ring: true},
     {key: 'prime', name: 'Prime Video', match: /prime|amazon/i, bg: 'linear-gradient(135deg,#1fb0f2,#0d6fa3)', fg: '#fff'},
-    {key: 'hbo', name: 'HBO Max', match: /hbo|^max$/i, bg: 'linear-gradient(135deg,#5b2cf5,#1a0a6b)', fg: '#fff'}
+    {key: 'hbo', name: 'HBO Max', match: /hbo|^max$/i, bg: 'linear-gradient(135deg,#5b2cf5,#1a0a6b)', fg: '#fff'},
+    {key: 'disney', name: 'Disney+', match: /disney/i, bg: 'linear-gradient(135deg,#113ccf,#0a1f6b)', fg: '#fff'}
   ];
 
   // Canal de transmissão -> app que abre. yt: abre o vídeo ao vivo do Lima Score no YouTube, se houver.
@@ -188,7 +189,10 @@
         if (pj && pj.jogadores && pj.jogadores.length) { jogs = pj.jogadores; drawAll(); }
       });
       getJSON(DATA + 'estaduais.json', function (e) {
-        if (e && e.campeonatos) { setEstaduais(e); drawAll(); schedule(); }
+        if (e && e.campeonatos) { estB = e.campeonatos; setEstaduais(); drawAll(); schedule(); }
+      });
+      getJSON(DATA + 'europa.json', function (e) {
+        if (e && e.campeonatos) { estE = e.campeonatos; setEstaduais(); drawAll(); schedule(); }
       });
     });
   }
@@ -196,9 +200,10 @@
   // ---------- Estaduais (Carioca e Paulistão) ----------
   // Cada jogo vem com os dois times embutidos; eles entram no mesmo mapa de times do Brasileirão
   // (com id "e<número>"), e assim todo o resto da tela funciona igual.
-  var est = [], shownEst = [];
-  function setEstaduais(e) {
-    est = e.campeonatos || [];
+  // (a Europa — Champions, Premier League e LaLiga — vem em outro arquivo, no mesmo formato)
+  var est = [], shownEst = [], estB = [], estE = [];
+  function setEstaduais() {
+    est = estB.concat(estE);
     est.forEach(function (c) { (c.jogos || []).forEach(function (j) {
       if (typeof j.casa === 'object') { j.casa_t = j.casa; j.casa = j.casa.id; }
       if (typeof j.fora === 'object') { j.fora_t = j.fora; j.fora = j.fora.id; }
@@ -237,7 +242,7 @@
     regioes: {crumb: 'Bem-vindo', title: 'O que você quer ver?', cards: [
       {key: 'brasil', nome: 'Brasil', bg: 'linear-gradient(150deg,#109a4c,#0a5a2e)', abre: 'brasil'},
       {key: 'asul', nome: 'América do Sul', bg: 'linear-gradient(150deg,#e0a21b,#8a5a07)', breve: true},
-      {key: 'europa', nome: 'Europa', bg: 'linear-gradient(150deg,#2f5bd8,#162f7a)', breve: true},
+      {key: 'europa', nome: 'Europa', bg: 'linear-gradient(150deg,#2f5bd8,#162f7a)', abre: 'europa'},
       {key: 'outros', nome: 'Resto do mundo', bg: 'linear-gradient(150deg,#5a5f6e,#2a2d36)', breve: true}
     ]},
     brasil: {crumb: 'Brasil', title: 'Escolha o campeonato', cards: [
@@ -246,8 +251,18 @@
       {key: 'copa', nome: 'Copa do Brasil', bar: '#e8b923', breve: true},
       {key: 'carioca', nome: 'Campeonato Carioca', bar: '#e23b3b', comp: 'carioca'},
       {key: 'paulista', nome: 'Paulistão', bar: '#d9d9d9', comp: 'paulista'}
+    ]},
+    europa: {crumb: 'Europa', title: 'Escolha o campeonato', cards: [
+      {key: 'ucl', nome: 'Champions League', bar: '#2f5bd8', comp: 'ucl'},
+      {key: 'premier', nome: 'Premier League', bar: '#7b2cbf', comp: 'premier'},
+      {key: 'laliga', nome: 'LaLiga', bar: '#ff4b44', comp: 'laliga'}
     ]}
   };
+  // de qual tela de escolha cada campeonato faz parte (para o Voltar)
+  function levelOf(comp) {
+    for (var k in HUB) if (k !== 'regioes') for (var i = 0; i < HUB[k].cards.length; i++) if (HUB[k].cards[i].comp === comp) return k;
+    return 'brasil';
+  }
   var COMP = null, hubLevel = null, hubSel = 0;
   try { COMP = localStorage.getItem('limatv.comp') || null; } catch (e) {}
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -260,7 +275,7 @@
   function compInfo(card) {
     // devolve {desc, st, on}: texto de apoio e situação (ao vivo, próximo jogo, em breve)
     if (card.breve) return {desc: card.desc || '', st: 'Em breve', on: false};
-    var comps = card.abre === 'brasil' ? ['serieA', 'carioca', 'paulista'] : [card.comp];
+    var comps = card.abre ? HUB[card.abre].cards.map(function (x) { return x.comp; }).filter(Boolean) : [card.comp];
     var now = Date.now(), live = false, next = null;
     comps.forEach(function (c) { compGames(c).forEach(function (j) {
       if (LIVE[j.status]) live = true;
@@ -327,7 +342,7 @@
     else if (k === K.right) hubSel = Math.min(n - 1, hubSel + 1);
     else if (k === K.ok) { hubOk(); return true; }
     else if (k === K.back || k === 27 || k === 8) {
-      if (hubLevel === 'brasil') showHub('regioes', 'brasil'); else TV.back();
+      if (hubLevel !== 'regioes') showHub('regioes', hubLevel); else TV.back();
       return true;
     } else return false;
     paintHub(); return true;
@@ -462,7 +477,7 @@
     if (next) { var d = new Date(Date.parse(next.data)); $('heroInfo').textContent = 'Próximo jogo em ' + d.getDate() + ' de ' + MESES[d.getMonth()] + '.'; }
     else $('heroInfo').textContent = 'A tabela de jogos ainda não foi divulgada.';
     $('heroBtns').innerHTML = '';
-    document.documentElement.style.setProperty('--c1', COMP === 'carioca' ? '#6b1d1d' : '#3a3d48');
+    document.documentElement.style.setProperty('--c1', {carioca: '#6b1d1d', ucl: '#1b2f6b', premier: '#3d1a6b', laliga: '#6b1d1d'}[COMP] || '#3a3d48');
     document.documentElement.style.setProperty('--c2', '#2a2140');
   }
 
@@ -815,7 +830,7 @@
     else if (k === K.ok) { var t = rows[cur.row][cur.col]; if (t && t._act) t._act(); }
     else if (k === K.back || k === 27 || k === 8) {
       var top = topRow();
-      if (cur.row !== top) { cur.row = top; cur.col = memory[top] || 0; paint(); } else showHub('brasil', COMP);
+      if (cur.row !== top) { cur.row = top; cur.col = memory[top] || 0; paint(); } else showHub(levelOf(COMP), COMP);
     } else return;
     e.preventDefault();
   });
@@ -835,7 +850,7 @@
   tick(); setInterval(tick, 5000);
   try { var cached = localStorage.getItem('limatv.site'); if (cached) { site = JSON.parse(cached); site.times.forEach(function (t) { teams[t.id] = t; }); } } catch (e) {}
   // Ao abrir, mostra a pré-tela com a última escolha já selecionada.
-  showHub('regioes', 'brasil');
+  showHub('regioes', COMP ? levelOf(COMP) : 'brasil');
   loadApps(function () { drawDock(); collect(); paint(); drawAll(); loadData(); });
   // Ao voltar de um app, atualiza na hora.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tick(); loadData(); } });

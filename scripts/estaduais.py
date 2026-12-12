@@ -66,6 +66,7 @@ def time_(c):
         "nome": t.get("shortDisplayName") or t.get("displayName") or "?",
         "sigla": (t.get("abbreviation") or "")[:3].upper(),
         "escudo": logo,
+        "completo": t.get("displayName") or "",   # nome completo, para achar o time nos títulos dos vídeos
     }
 
 
@@ -173,9 +174,11 @@ def tabela(camp, ano, jogos):
         print(f"{camp['nome']}: classificação falhou ({e.__class__.__name__})", flush=True)
         return []
     grupos = []
-    for ch in d.get("children", []) or []:
+    filhos = d.get("children", []) or []
+    for ch in filhos:
         nome = str(ch.get("name") or "")
-        grupo = GRUPOS.get(nome.strip().lower(), "" if "phase" in nome.lower() or "league" in nome.lower() else nome)
+        # tabela única (ex.: "2026-27 LALIGA", "League Phase"): sem título de grupo
+        grupo = "" if len(filhos) == 1 else GRUPOS.get(nome.strip().lower(), nome)
         times = []
         for e in (ch.get("standings") or {}).get("entries", []) or []:
             t = time_(e)

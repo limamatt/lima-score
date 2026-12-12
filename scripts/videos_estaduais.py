@@ -1,10 +1,11 @@
 """
-Lima Score — melhores momentos do Carioca e do Paulistão (para a Lima TV).
+Lima Score — melhores momentos do Carioca, do Paulistão, da Champions, da Premier League e da LaLiga (Lima TV).
 
 Lê os envios dos canais do YouTube que publicam os melhores momentos dos estaduais, acha os vídeos
 "MELHORES MOMENTOS" de cada jogo encerrado (pelos dois times e pela data) e grava:
 - data/videos_estaduais.json: {id_do_jogo: {id, titulo, publicado, canal}} (o estaduais.py junta nos jogos);
-- o campo "video" de cada jogo em data/estaduais.json (é o que a TV lê).
+- o campo "video" de cada jogo em data/estaduais.json e data/europa.json (é o que a TV lê).
+(O europa.py e o estaduais.py também juntam os vídeos ao regravar os arquivos.)
 
 Usa a mesma chave YOUTUBE_API_KEY do videos.py. Cada página de 50 vídeos custa 1 unidade da cota,
 o robô só relê o que saiu depois da última busca (na primeira vez, os últimos 15 dias), busca no máximo
@@ -22,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EST = ROOT / "data" / "estaduais.json"
+EUROPA = ROOT / "data" / "europa.json"
 OUT = ROOT / "data" / "videos_estaduais.json"
 API = "https://www.googleapis.com/youtube/v3"
 MAX_PAGINAS = 40
@@ -32,14 +34,46 @@ JANELA = timedelta(days=3)      # só procura se teve jogo encerrado nos último
 CANAIS = {
     "carioca": ["getv", "RecordRio.Oficial", "TV_FERJ"],
     "paulista": ["paulistao", "CazeTV", "TNTSportsBR"],
+    "ucl": ["SBTSports", "TNTSportsBR"],
+    "premier": ["espnbrasil", "CazeTV"],
+    "laliga": ["CazeTV"],
 }
+# canais cujos títulos às vezes não citam o campeonato ("ARSENAL VENCE O LIVERPOOL | MELHORES MOMENTOS")
+SEM_NOME_DO_CAMPEONATO = {"espnbrasil"}
 # o título tem que citar o campeonato...
 CAMPEONATO = {
     "carioca": re.compile(r"CARIOCA|CARIOCAO"),
     "paulista": re.compile(r"PAULISTAO|CAMPEONATO PAULISTA"),
+    "ucl": re.compile(r"CHAMPIONS"),
+    "premier": re.compile(r"PREMIER LEAGUE|CAMPEONATO INGLES"),
+    "laliga": re.compile(r"LALIGA|LA LIGA|CAMPEONATO ESPANHOL"),
 }
 # ...e não pode ser de outra categoria (feminino, base, divisões de acesso)
-OUTRA_CATEGORIA = re.compile(r"FEMININ|PAULISTAO F\b|\bF \d{4}|SUB-?\d|COPINHA|\bA2\b|\bA3\b|SERIE B|SEGUNDA DIVISAO|TACA INDEPENDENCIA")
+OUTRA_CATEGORIA = re.compile(r"FEMININ|WOMEN|PAULISTAO F\b|\bF \d{4}|SUB-?\d|COPINHA|\bA2\b|\bA3\b|SERIE B|SEGUNDA DIVISAO|TACA INDEPENDENCIA|"
+                             r"COPA DA |COPA DO REI|FA CUP|CARABAO|SUPERCOPA|EUROPA LEAGUE|CONFERENCE LEAGUE|AMISTOSO")
+
+# times europeus: nome da ESPN (em inglês) -> como aparecem nos títulos em português
+APELIDOS = {
+    "BAYERN MUNICH": ["BAYERN DE MUNIQUE", "BAYERN"], "ATLETICO MADRID": ["ATLETICO DE MADRID"],
+    "INTERNAZIONALE": ["INTER DE MILAO", "INTER"], "INTER MILAN": ["INTER DE MILAO", "INTER"], "AC MILAN": ["MILAN"],
+    "MAN CITY": ["MANCHESTER CITY"], "MAN UNITED": ["MANCHESTER UNITED", "MAN UTD"], "NOTTM FOREST": ["NOTTINGHAM FOREST", "FOREST"], "NOTTINGHAM FOREST": ["FOREST"],
+    "SPURS": ["TOTTENHAM"], "TOTTENHAM HOTSPUR": ["TOTTENHAM"], "ATHLETIC CLUB": ["ATHLETIC BILBAO", "ATHLETIC"],
+    "REAL BETIS": ["BETIS"], "CELTA VIGO": ["CELTA DE VIGO", "CELTA"], "DEPORTIVO LA CORUNA": ["A CORUNA", "DEPORTIVO"],
+    "BORUSSIA DORTMUND": ["DORTMUND"], "BAYER LEVERKUSEN": ["LEVERKUSEN"], "PARIS SAINT-GERMAIN": ["PSG"],
+    "SPORTING CP": ["SPORTING"], "WEST HAM UNITED": ["WEST HAM"], "WOLVERHAMPTON WANDERERS": ["WOLVES", "WOLVERHAMPTON"],
+    "BRIGHTON & HOVE ALBION": ["BRIGHTON"], "NEWCASTLE UNITED": ["NEWCASTLE"], "RB LEIPZIG": ["LEIPZIG"],
+    "PSV EINDHOVEN": ["PSV"], "CLUB BRUGGE": ["BRUGGE"], "SLAVIA PRAGUE": ["SLAVIA PRAGA"], "C PALACE": ["CRYSTAL PALACE"],
+    "LEEDS UNITED": ["LEEDS"], "IPSWICH TOWN": ["IPSWICH"], "COVENTRY CITY": ["COVENTRY"], "HULL CITY": ["HULL"],
+    "RAYO VALLECANO": ["RAYO"], "REAL SOCIEDAD": ["SOCIEDAD"], "RACING SANTANDER": ["RACING"],
+}
+# nomes que sozinhos confundem ("DEPORTIVO" também aparece em "DEPORTIVO ALAVÉS"): trocados pelos nomes completos
+AMBIGUOS = {"DEPORTIVO": ["A CORUNA", "DEPORTIVO LA CORUNA", "DEPORTIVO DE LA CORUNA"]}
+# jogo de liga não tem pênaltis nem eliminação: esses títulos são de copa
+SO_COPA = re.compile(r"PENALTIS|ELIMINA")
+LIGAS = {"premier", "laliga"}
+PREFIXOS = r"^(FC|CF|AFC|SC|AC|SSC|SS|RC|CD|UD|RCD|AS|OGC|SL|SK|FK|GNK|KRC|1\. FC) |"
+PREFIXOS += r" (FC|CF|AFC|SC|CP|FK|SK)$"
+PORTUGUES = [("MUNICH", "MUNIQUE"), ("PRAGUE", "PRAGA"), ("LISBON", "LISBOA"), ("MILAN", "MILAO"), ("ATHENS", "ATENAS")]
 
 
 def norm(txt):
@@ -63,11 +97,20 @@ def playlist_de_envios(handle):
     return itens[0]["contentDetails"]["relatedPlaylists"]["uploads"] if itens else None
 
 
-def variantes(nome):
-    """Jeitos de o time aparecer no título: 'Portuguesa-R' -> PORTUGUESA-R e PORTUGUESA; 'Sampaio RJ' -> SAMPAIO."""
-    n = norm(nome)
-    out = {n, re.sub(r"[- ](R|RJ|SP)$", "", n)}
-    if n == "BRAGANTINO":
+def variantes(nome, completo=""):
+    """Jeitos de o time aparecer no título: 'Portuguesa-R' -> PORTUGUESA-R e PORTUGUESA; 'Sampaio RJ' -> SAMPAIO;
+    'Bayern Munich' -> BAYERN DE MUNIQUE e BAYERN; 'FC Barcelona' -> BARCELONA."""
+    out = set()
+    for x in {norm(nome), norm(completo)} - {""}:
+        if x in AMBIGUOS:
+            out |= set(AMBIGUOS[x])
+            continue
+        out |= {x, re.sub(r"[- ](R|RJ|SP)$", "", x), re.sub(PREFIXOS, "", x).strip()}
+        out |= set(APELIDOS.get(x, []))
+        for en, pt in PORTUGUES:
+            if en in x:
+                out.add(x.replace(en, pt))
+    if "BRAGANTINO" in out:
         out |= {"RB BRAGANTINO", "RED BULL BRAGANTINO"}
     return sorted((v for v in out if len(v) >= 3), key=len, reverse=True)
 
@@ -83,9 +126,13 @@ def times_no_titulo(titulo, times):
     return achados
 
 
-def jogo_do_video(titulo, publicado, camp_id, jogos, times):
+def jogo_do_video(titulo, publicado, camp_id, jogos, times, handle=""):
     """O jogo encerrado destes dois times que começou até 4 dias antes do vídeo (ou None)."""
-    if "MELHORES MOMENTOS" not in titulo or not CAMPEONATO[camp_id].search(titulo) or OUTRA_CATEGORIA.search(titulo):
+    if "MELHORES MOMENTOS" not in titulo or OUTRA_CATEGORIA.search(titulo):
+        return None
+    if not CAMPEONATO[camp_id].search(titulo) and handle not in SEM_NOME_DO_CAMPEONATO:
+        return None
+    if camp_id in LIGAS and SO_COPA.search(titulo):
         return None
     par = times_no_titulo(titulo, times)
     if len(par) != 2:
@@ -112,7 +159,12 @@ def main():
     if not CHAVE:
         print("Vídeos dos estaduais: sem YOUTUBE_API_KEY.")
         return
-    est = json.loads(EST.read_text(encoding="utf-8"))
+    arquivos = {}
+    for arq in (EST, EUROPA):
+        try:
+            arquivos[arq] = json.loads(arq.read_text(encoding="utf-8"))
+        except Exception:
+            pass
     dados = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     videos = dados.get("jogos", {})
     ultimo = dados.get("ultimo_visto", {})
@@ -123,8 +175,10 @@ def main():
     antes = json.dumps(videos, sort_keys=True)
     buscou = False
 
-    for camp in est.get("campeonatos", []):
+    for camp in [c for d in arquivos.values() for c in d.get("campeonatos", [])]:
         cid = camp["id"]
+        if cid not in CANAIS:
+            continue
         jogos = camp.get("jogos", [])
         # só vale procurar se teve jogo encerrado nos últimos dias (fora da temporada não gasta nada da cota)
         if not any(j["status"] == "FINISHED" and agora - datetime.fromisoformat(j["data"].replace("Z", "+00:00")) < JANELA
@@ -134,7 +188,7 @@ def main():
         times = {}
         for j in jogos:
             for t in (j["casa"], j["fora"]):
-                times.setdefault(t["id"], variantes(t["nome"]))
+                times.setdefault(t["id"], variantes(t["nome"], t.get("completo", "")))
         for handle in CANAIS.get(cid, []):
             try:
                 pl = playlists.get(handle) or playlist_de_envios(handle)
@@ -146,7 +200,9 @@ def main():
             if not pl:
                 print(f"@{handle}: canal não encontrado")
                 continue
-            corte = datetime.fromisoformat(ultimo[pl]) - timedelta(days=1) if pl in ultimo else agora - timedelta(days=15)
+            # a CazéTV serve a mais de um campeonato: a última leitura é guardada por campeonato e canal
+            chave = f"{cid}:{pl}"
+            corte = datetime.fromisoformat(ultimo[chave]) - timedelta(days=1) if chave in ultimo else agora - timedelta(days=15)
             token, paginas, lidos, ligados = None, 0, 0, 0
             while paginas < MAX_PAGINAS:
                 params = dict(part="snippet", playlistId=pl, maxResults=50)
@@ -162,9 +218,9 @@ def main():
                         parar = True
                         break
                     lidos += 1
-                    if pl not in ultimo or pub.isoformat() > ultimo[pl]:
-                        ultimo[pl] = pub.isoformat()
-                    jogo = jogo_do_video(norm(sn.get("title", "")), pub, cid, jogos, times)
+                    if chave not in ultimo or pub.isoformat() > ultimo[chave]:
+                        ultimo[chave] = pub.isoformat()
+                    jogo = jogo_do_video(norm(sn.get("title", "")), pub, cid, jogos, times, handle)
                     if not jogo:
                         continue
                     novo = dict(id=sn["resourceId"]["videoId"], titulo=sn.get("title", ""), publicado=sn["publishedAt"], canal=handle)
@@ -185,12 +241,20 @@ def main():
                               ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     if json.dumps(videos, sort_keys=True) != antes:
         # já põe o vídeo nos jogos do arquivo que a TV lê
-        for camp in est.get("campeonatos", []):
-            for j in camp.get("jogos", []):
-                if j["id"] in videos:
-                    j["video"] = videos[j["id"]]["id"]
-        EST.write_text(json.dumps(est, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"Vídeos dos estaduais: {len(videos)} jogos com melhores momentos.")
+        for arq, d in arquivos.items():
+            for camp in d.get("campeonatos", []):
+                for j in camp.get("jogos", []):
+                    if j["id"] in videos:
+                        j["video"] = videos[j["id"]]["id"]
+            arq.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # vídeo de jogo que já saiu da janela da TV não precisa ficar guardado
+    ids = {j["id"] for d in arquivos.values() for c in d.get("campeonatos", []) for j in c.get("jogos", [])}
+    if ids:
+        for k in [k for k in videos if k not in ids]:
+            del videos[k]
+        OUT.write_text(json.dumps(dict(jogos=videos, ultimo_visto=ultimo, playlists=playlists, ultima_busca=agora.isoformat(timespec="seconds")),
+                                  ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Vídeos dos estaduais e da Europa: {len(videos)} jogos com melhores momentos.")
 
 
 if __name__ == "__main__":
