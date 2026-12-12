@@ -235,3 +235,20 @@ body.estview #matches, body.estview #roundTitle { display: none; }
 /* nome do grupo em cima de cada coluna da classificação dos estaduais */
 .col .grp { font-size: 26px; font-weight: 800; margin: 0 0 10px 6px; color: #fff; }
 body.hubon #brand, body.hubon #clock { z-index: 16; opacity: 1 !important; }
+
+/* Tela inicial com os jogos (ao vivo ou próximos) acima dos campeonatos */
+#hubGames, #hubCardsTitle { display: none; }
+#hub.comjogos #hubGames, #hub.comjogos #hubCardsTitle { display: block; }
+#hub.comjogos .crumb { display: none; }
+#hub.comjogos #hubGames { margin-top: 120px; }
+/* com os jogos à vista, o "ao vivo" dentro do cartão da região sobra */
+#hub.comjogos .hcard .st.on, #hub.regioes .hcard.oficial .st.on { display: none; }
+#hub.comjogos h1 { display: none; }
+#hub h2 { margin: 22px 0 22px; font-size: 38px; font-weight: 700; color: rgba(255,255,255,.92); }
+#hub h2 .live { color: #ff453a; }
+#hubGamesTrack { overflow: visible; }
+#hubGamesRow { display: flex; gap: 26px; transition: transform .35s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+.match.gcard { width: 530px; background: rgba(255,255,255,.09); }
+#hub.comjogos #hubGrid { margin-top: 0; }
+#hub.comjogos .hcard { height: 300px; }
+#hub.comjogos #hubCardsTitle { margin-top: 56px; }

@@ -252,7 +252,9 @@
     for (var k in HUB) if (k !== 'regioes') for (var i = 0; i < HUB[k].cards.length; i++) if (HUB[k].cards[i].comp === comp) return k;
     return 'brasil';
   }
-  var COMP = null, hubLevel = null, hubSel = 0;
+  // Tela inicial: os jogos ao vivo (ou, sem jogo rolando, os próximos) aparecem direto, acima dos campeonatos;
+  // OK num jogo já abre a transmissão.
+  var COMP = null, hubLevel = null, hubSel = 0, hubRow = 1, gSel = 0;
   try { COMP = localStorage.getItem('limatv.comp') || null; } catch (e) {}
   // campeonato guardado que saiu do app (ex.: os da Europa): volta para a escolha
   if (COMP && !HUB.brasil.cards.some(function (c) { return c.comp === COMP; })) COMP = null;
@@ -283,13 +285,14 @@
     if (next) { var d = new Date(Date.parse(next.data)); return {desc: desc, st: 'Próximo jogo: ' + d.getDate() + ' ' + MESES[d.getMonth()], on: false}; }
     return {desc: desc, st: card.comp === 'serieA' ? 'Temporada encerrada' : 'Sem jogos marcados', on: false};
   }
-  function showHub(level, selKey) {
+  function showHub(level, selKey, voltando) {
+    var mesma = hubLevel === level;   // só atualização dos dados: o foco fica onde está
     hubLevel = level;
     var L = HUB[level], box = $('hubGrid');
     $('hubCrumb').textContent = L.crumb; $('hubTitle').textContent = L.title;
     $('hub').className = 'on ' + level;
     document.body.classList.add('hubon');
-    $('hubHint').innerHTML = level === 'regioes' ? 'Use <b>◀ ▶</b> para escolher e <b>OK</b> para entrar' :
+    $('hubHint').innerHTML = level === 'regioes' ? 'Use <b>◀ ▶ ▲ ▼</b> para escolher e <b>OK</b> para entrar · <b>OK</b> num jogo já abre a transmissão' :
       '<b>OK</b> abre o campeonato · <b>Voltar</b> retorna às regiões';
     box.innerHTML = '';
     hubSel = 0;
@@ -310,14 +313,63 @@
       el2._card = c;
       box.appendChild(el2);
     });
+    drawHubGames(level, mesma, voltando);
     paintHub();
   }
   function paintHub() {
     [].forEach.call($('hubGrid').children, function (e, i) {
-      e.className = e.className.replace(/ ?focus/g, '') + (i === hubSel ? ' focus' : '');
+      e.className = e.className.replace(/ ?focus/g, '') + (hubRow === 1 && i === hubSel ? ' focus' : '');
     });
+    var g = $('hubGamesRow').children;
+    [].forEach.call(g, function (e, i) {
+      e.className = e.className.replace(/ ?focus/g, '') + (hubRow === 0 && i === gSel ? ' focus' : '');
+    });
+    var shift = Math.max(0, Math.min(g.length * 556 - 26 - 1728, (gSel - 2) * 556));
+    $('hubGamesRow').style.transform = 'translateX(' + (-Math.max(0, shift)) + 'px)';
+  }
+
+  // ---------- Jogos na tela inicial ----------
+  // Todos os jogos de times brasileiros que o app conhece (Brasileirão e estaduais)
+  function allGames() { return (site ? site.jogos : []).concat(allEstGames()); }
+  function liveGames() {
+    var mine = function (j) { return j.casa === MEU_TIME || j.fora === MEU_TIME ? 1 : 0; };
+    return allGames().filter(function (j) { return LIVE[j.status]; })
+      .sort(function (a, b) { return mine(b) - mine(a) || Date.parse(a.data) - Date.parse(b.data); });
+  }
+  function nextGames() {
+    var now = Date.now();
+    return allGames().filter(function (j) {
+      return j.status !== 'FINISHED' && j.status !== 'POSTPONED' && !LIVE[j.status] && Date.parse(j.data) > now - 3 * 3600000;
+    }).sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); }).slice(0, 8);
+  }
+  function gameCard(j) {
+    var live = LIVE[j.status];
+    var c = el('div', 'match gcard');
+    c.innerHTML = '<div class="rd">' + esc(j.camp || 'Brasileirão') + '</div><div class="when"><span>' + (live ? 'Agora' : when(j)) + '</span>' +
+      (live ? '<span class="live">● AO VIVO</span>' : '') + '</div>' +
+      teamLine(j.casa, live ? (j.gols_casa || 0) : null) + teamLine(j.fora, live ? (j.gols_fora || 0) : null) +
+      '<div class="chips">' + (j.canais || []).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>';
+    c._act = function () { chooseFor(j); };
+    return c;
+  }
+  function drawHubGames(level, mesma, voltando) {
+    var row = $('hubGamesRow'), antes = row.children.length; row.innerHTML = '';
+    var jogos = [], titulo = '';
+    if (level === 'regioes') {
+      jogos = liveGames(); titulo = '<span class="live">●</span> Ao vivo agora';
+      if (!jogos.length) { jogos = nextGames(); titulo = 'Próximos jogos'; }
+    }
+    jogos.forEach(function (j) { row.appendChild(gameCard(j)); });
+    $('hubGamesTitle').innerHTML = titulo;
+    $('hub').classList[jogos.length ? 'add' : 'remove']('comjogos');
+    if (gSel >= jogos.length) gSel = 0;
+    if (voltando) { hubRow = 1; return; }   // voltando de um campeonato: foco no cartão de onde veio
+    if (mesma && antes) return;   // a fileira já estava lá: o foco fica onde o usuário deixou
+    // abre já no primeiro jogo ao vivo; sem jogos, nos campeonatos
+    hubRow = jogos.length && liveGames().length ? 0 : 1;
   }
   function hubOk() {
+    if (hubRow === 0) { var g = $('hubGamesRow').children[gSel]; if (g) g._act(); return; }
     var c = $('hubGrid').children[hubSel]._card;
     if (c.breve) { toast(c.nome + ': em breve na Lima TV'); return; }
     if (c.abre) { showHub(c.abre, COMP); return; }
@@ -328,12 +380,14 @@
     drawAll();
   }
   function hubKey(k, K) {
-    var n = $('hubGrid').children.length;
-    if (k === K.left) hubSel = Math.max(0, hubSel - 1);
-    else if (k === K.right) hubSel = Math.min(n - 1, hubSel + 1);
+    var n = hubRow === 0 ? $('hubGamesRow').children.length : $('hubGrid').children.length;
+    if (k === K.left) { if (hubRow === 0) gSel = Math.max(0, gSel - 1); else hubSel = Math.max(0, hubSel - 1); }
+    else if (k === K.right) { if (hubRow === 0) gSel = Math.min(n - 1, gSel + 1); else hubSel = Math.min(n - 1, hubSel + 1); }
+    else if (k === K.up) { if ($('hubGamesRow').children.length) hubRow = 0; }
+    else if (k === K.down) { if ($('hubGrid').children.length) hubRow = 1; }
     else if (k === K.ok) { hubOk(); return true; }
     else if (k === K.back || k === 27 || k === 8) {
-      if (hubLevel !== 'regioes') showHub('regioes', hubLevel); else TV.back();
+      if (hubLevel !== 'regioes') showHub('regioes', hubLevel, true); else TV.back();
       return true;
     } else return false;
     paintHub(); return true;
