@@ -199,3 +199,30 @@ body.live #heroMatch, body.live #heroInfo, body.live #heroBtns { display: none; 
 
 .hl .crests { display: flex; gap: 40px; opacity: .85; }
 .hl .crests img { width: 110px; height: 110px; object-fit: contain; }
+
+/* ---------- Pré-tela (escolha do campeonato) ---------- */
+#hub { position: absolute; inset: 0; z-index: 15; display: none; padding: 0 96px;
+  background: radial-gradient(1200px 700px at 15% -10%, rgba(200,30,40,.55), transparent 60%), radial-gradient(900px 600px at 100% 0, rgba(120,20,30,.35), transparent 60%), #0b0c10; }
+#hub.on { display: block; }
+#hub .crumb { margin-top: 176px; font-size: 24px; letter-spacing: .14em; text-transform: uppercase; color: #cfd2da; font-weight: 600; }
+#hub h1 { margin: 10px 0 0; font-size: 72px; font-weight: 800; letter-spacing: -.01em; }
+#hubGrid { display: flex; gap: 34px; margin-top: 60px; }
+.hcard { flex: 1; height: 520px; border-radius: 34px; padding: 40px; position: relative; overflow: hidden; background: #1a1b21;
+  border: 1px solid rgba(255,255,255,.07); transition: transform .2s ease, box-shadow .2s ease; }
+.hcard.focus { transform: scale(1.05); box-shadow: 0 0 0 6px #fff, 0 30px 60px rgba(0,0,0,.5); z-index: 2; }
+.hcard .bar { position: absolute; left: 0; top: 0; right: 0; height: 10px; }
+.hcard h3 { margin: 10px 0 0; font-size: 44px; font-weight: 800; line-height: 1.05; position: relative; }
+#hub.brasil .hcard h3 { font-size: 38px; }
+.hcard p { margin: 14px 0 0; font-size: 26px; color: rgba(255,255,255,.78); line-height: 1.35; position: relative; }
+.hcard .st { margin-top: 18px; font-size: 22px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.55); position: relative; }
+.hcard .st.on { color: #ff6b6b; }
+.hcard.soon .art { opacity: .55; }
+.hcard .art { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; display: flex; align-items: flex-end; justify-content: center; }
+.hcard .art svg { width: 100%; height: 100%; display: block; }
+.hcard .art img.logo { max-width: 70%; max-height: 88%; object-fit: contain; margin-bottom: 18px; }
+#hub .hint { position: absolute; bottom: 44px; left: 96px; font-size: 24px; color: #8d93a0; }
+#hub .hint b { color: #fff; background: rgba(255,255,255,.12); border-radius: 8px; padding: 2px 12px; margin: 0 6px; font-weight: 600; }
+/* Visão de um estadual: some o que é só do Brasileirão */
+body.estview #myteam, body.estview #matches, body.estview #roundTitle,
+body.estview #highlights, body.estview #hlTitle, body.estview #tableWrap, body.estview #tableWrap + *, body.estview .block:last-of-type { display: none; }
+body.hubon #brand, body.hubon #clock { z-index: 16; opacity: 1 !important; }

@@ -41,7 +41,7 @@
     BOT: '#3a3a3a', GRE: '#0d80bf', MIR: '#f2c200', COR: '#4a4a4a', INT: '#e30613', REM: '#1b2a6b', CHA: '#00843d'};
 
   var LIVE = {IN_PLAY: 1, PAUSED: 1, LIVE: 1};
-  var site = null, teams = {}, installed = {}, rows = [], cur = {row: 1, col: 0}, modalOpen = false, modalSel = 0;
+  var site = null, teams = {}, installed = {}, rows = [], cur = {row: 0, col: 0}, modalOpen = false, modalSel = 0;
   var memory = {};   // última coluna focada em cada fileira
   var HL = 5;        // fileira dos melhores momentos (0 topo, 1 apps, 2 Brasileirão, 3 Carioca, 4 Paulistão, 5, 6 tabela)
 
@@ -94,7 +94,9 @@
     return list;
   }
   function drawDock() {
-    var dock = $('dock'); dock.innerHTML = '';
+    // A fileira de apps saiu da tela: os botões "Assistir no..." de cada jogo abrem o app certo.
+    var dock = $('dock'); dock.innerHTML = ''; dock.style.display = 'none';
+    if (!SHOW_DOCK) return;
     APPS.forEach(function (a) {
       var t = el('div', 'tile' + (a.ring ? ' ring' : ''));
       var app = installed[a.key];
@@ -194,7 +196,7 @@
   // ---------- Estaduais (Carioca e Paulistão) ----------
   // Cada jogo vem com os dois times embutidos; eles entram no mesmo mapa de times do Brasileirão
   // (com id "e<número>"), e assim todo o resto da tela funciona igual.
-  var est = [];
+  var est = [], shownEst = [];
   function setEstaduais(e) {
     est = e.campeonatos || [];
     est.forEach(function (c) { (c.jogos || []).forEach(function (j) {
@@ -223,6 +225,112 @@
   }
   function allEstGames() { var out = []; est.forEach(function (c) { out = out.concat(estGames(c)); }); return out; }
   function label(j) { return j.camp ? j.camp + (j.fase ? ' · ' + j.fase : '') : 'Brasileirão · Rodada ' + j.rodada; }
+
+  var SHOW_DOCK = false;
+
+  // ---------- Pré-tela: escolha da região e do campeonato ----------
+  // Cada cartão tem uma ilustração própria (desenhada no código). Se existir a arte oficial em
+  // tv/campeonatos/<chave>.png no GitHub, ela entra no lugar da ilustração.
+  var ARTES = 'https://raw.githubusercontent.com/limamatt/lima-score/main/tv/campeonatos/';
+  var ART = {"brasil": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><g opacity=\".35\"><rect x=\"0\" y=\"70\" width=\"400\" height=\"16\" fill=\"#0d5a2e\"/><rect x=\"0\" y=\"90\" width=\"400\" height=\"16\" fill=\"#0b4a26\"/><rect x=\"0\" y=\"110\" width=\"400\" height=\"16\" fill=\"#0d5a2e\"/><rect x=\"0\" y=\"130\" width=\"400\" height=\"16\" fill=\"#0b4a26\"/></g><path d=\"M0 40 Q200 80 400 40\" fill=\"none\" stroke=\"rgba(255,255,255,.7)\" stroke-width=\"2\"/><polygon points=\"8,47 32,47 20,71\" fill=\"#ffd21f\"/><polygon points=\"46,58 70,58 58,82\" fill=\"#1f4bd1\"/><polygon points=\"84,66 108,66 96,90\" fill=\"#ffffff\"/><polygon points=\"122,72 146,72 134,96\" fill=\"#ffd21f\"/><polygon points=\"160,75 184,75 172,99\" fill=\"#1f4bd1\"/><polygon points=\"198,76 222,76 210,100\" fill=\"#ffffff\"/><polygon points=\"236,74 260,74 248,98\" fill=\"#ffd21f\"/><polygon points=\"274,69 298,69 286,93\" fill=\"#1f4bd1\"/><polygon points=\"312,62 336,62 324,86\" fill=\"#ffffff\"/><polygon points=\"350,52 374,52 362,76\" fill=\"#ffd21f\"/><rect x=\"0\" y=\"150\" width=\"400\" height=\"60\" fill=\"#14a04f\"/><rect x=\"0\" y=\"150\" width=\"25\" height=\"60\" fill=\"#18b35a\"/><rect x=\"50\" y=\"150\" width=\"25\" height=\"60\" fill=\"#18b35a\"/><rect x=\"100\" y=\"150\" width=\"25\" height=\"60\" fill=\"#18b35a\"/><rect x=\"150\" y=\"150\" width=\"25\" height=\"60\" fill=\"#18b35a\"/><rect x=\"200\" y=\"150\" width=\"25\" height=\"60\" fill=\"#18b35a\"/><rect x=\"250\" y=\"150\" width=\"25\" height=\"60\" fill=\"#18b35a\"/><rect x=\"300\" y=\"150\" width=\"25\" height=\"60\" fill=\"#18b35a\"/><rect x=\"350\" y=\"150\" width=\"25\" height=\"60\" fill=\"#18b35a\"/><line x1=\"0\" y1=\"153\" x2=\"400\" y2=\"153\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"3\"/><circle cx=\"300\" cy=\"140\" r=\"46\" fill=\"#fff\"/><line x1=\"300.0\" y1=\"122.5\" x2=\"300.0\" y2=\"94.0\" stroke=\"#1d1d1f\" stroke-width=\"3.2\"/><line x1=\"316.6\" y1=\"134.6\" x2=\"343.7\" y2=\"125.8\" stroke=\"#1d1d1f\" stroke-width=\"3.2\"/><line x1=\"310.3\" y1=\"154.1\" x2=\"327.0\" y2=\"177.2\" stroke=\"#1d1d1f\" stroke-width=\"3.2\"/><line x1=\"289.7\" y1=\"154.1\" x2=\"273.0\" y2=\"177.2\" stroke=\"#1d1d1f\" stroke-width=\"3.2\"/><line x1=\"283.4\" y1=\"134.6\" x2=\"256.3\" y2=\"125.8\" stroke=\"#1d1d1f\" stroke-width=\"3.2\"/><polygon points=\"300.0,122.5 316.6,134.6 310.3,154.1 289.7,154.1 283.4,134.6\" fill=\"#1d1d1f\"/><circle cx=\"300\" cy=\"140\" r=\"44.5\" fill=\"none\" stroke=\"rgba(0,0,0,.15)\" stroke-width=\"3\"/><rect x=\"252\" y=\"184\" width=\"96\" height=\"8\" rx=\"4\" fill=\"rgba(0,0,0,.18)\"/></svg>", "asul": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><polygon points=\"0,170 70,60 120,120 180,30 250,130 300,80 400,170\" fill=\"#7a4a05\" opacity=\".55\"/><polygon points=\"160,62 180,30 200,62 190,56 180,66 170,56\" fill=\"#fff\"/><polygon points=\"58,80 70,60 82,80 74,76 66,82\" fill=\"#fff\"/><polygon points=\"290,96 300,80 310,96 304,92 296,98\" fill=\"#fff\"/><circle cx=\"335\" cy=\"45\" r=\"22\" fill=\"#ffe27a\" opacity=\".9\"/><rect x=\"0\" y=\"165\" width=\"400\" height=\"45\" fill=\"#2f9a48\"/><rect x=\"0\" y=\"165\" width=\"25\" height=\"45\" fill=\"#38ad53\"/><rect x=\"50\" y=\"165\" width=\"25\" height=\"45\" fill=\"#38ad53\"/><rect x=\"100\" y=\"165\" width=\"25\" height=\"45\" fill=\"#38ad53\"/><rect x=\"150\" y=\"165\" width=\"25\" height=\"45\" fill=\"#38ad53\"/><rect x=\"200\" y=\"165\" width=\"25\" height=\"45\" fill=\"#38ad53\"/><rect x=\"250\" y=\"165\" width=\"25\" height=\"45\" fill=\"#38ad53\"/><rect x=\"300\" y=\"165\" width=\"25\" height=\"45\" fill=\"#38ad53\"/><rect x=\"350\" y=\"165\" width=\"25\" height=\"45\" fill=\"#38ad53\"/><line x1=\"0\" y1=\"168\" x2=\"400\" y2=\"168\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"3\"/><circle cx=\"120\" cy=\"160\" r=\"30\" fill=\"#fff\"/><line x1=\"120.0\" y1=\"148.6\" x2=\"120.0\" y2=\"130.0\" stroke=\"#1d1d1f\" stroke-width=\"2.1\"/><line x1=\"130.8\" y1=\"156.5\" x2=\"148.5\" y2=\"150.7\" stroke=\"#1d1d1f\" stroke-width=\"2.1\"/><line x1=\"126.7\" y1=\"169.2\" x2=\"137.6\" y2=\"184.3\" stroke=\"#1d1d1f\" stroke-width=\"2.1\"/><line x1=\"113.3\" y1=\"169.2\" x2=\"102.4\" y2=\"184.3\" stroke=\"#1d1d1f\" stroke-width=\"2.1\"/><line x1=\"109.2\" y1=\"156.5\" x2=\"91.5\" y2=\"150.7\" stroke=\"#1d1d1f\" stroke-width=\"2.1\"/><polygon points=\"120.0,148.6 130.8,156.5 126.7,169.2 113.3,169.2 109.2,156.5\" fill=\"#1d1d1f\"/><circle cx=\"120\" cy=\"160\" r=\"28.5\" fill=\"none\" stroke=\"rgba(0,0,0,.15)\" stroke-width=\"3\"/></svg>", "europa": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"40\" cy=\"30\" r=\"2\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"90\" cy=\"60\" r=\"1.5\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"150\" cy=\"20\" r=\"2\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"260\" cy=\"40\" r=\"1.5\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"350\" cy=\"25\" r=\"2\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"380\" cy=\"70\" r=\"1.5\" fill=\"#fff\" opacity=\".8\"/><circle cx=\"210\" cy=\"55\" r=\"1.2\" fill=\"#fff\" opacity=\".8\"/><polygon points=\"70,40 230,210 110,210\" fill=\"#fff\" opacity=\".12\"/><rect x=\"67\" y=\"40\" width=\"6\" height=\"110\" fill=\"#0d1d55\"/><rect x=\"53\" y=\"28\" width=\"34\" height=\"16\" rx=\"3\" fill=\"#fff\"/><polygon points=\"330,40 170,210 290,210\" fill=\"#fff\" opacity=\".12\"/><rect x=\"327\" y=\"40\" width=\"6\" height=\"110\" fill=\"#0d1d55\"/><rect x=\"313\" y=\"28\" width=\"34\" height=\"16\" rx=\"3\" fill=\"#fff\"/><path d=\"M10 210 L30 120 Q200 90 370 120 L390 210 Z\" fill=\"#0d1d55\"/><path d=\"M40 130 Q200 104 360 130\" fill=\"none\" stroke=\"#ffd34d\" stroke-width=\"3\" stroke-dasharray=\"2 8\" stroke-linecap=\"round\"/><path d=\"M60 150 Q200 128 340 150\" fill=\"none\" stroke=\"#ffd34d\" stroke-width=\"3\" stroke-dasharray=\"2 8\" stroke-linecap=\"round\" opacity=\".7\"/><ellipse cx=\"200\" cy=\"200\" rx=\"150\" ry=\"30\" fill=\"#2f9a48\"/><ellipse cx=\"200\" cy=\"200\" rx=\"40\" ry=\"8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" opacity=\".7\"/></svg>", "outros": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"210\" cy=\"140\" r=\"78\" fill=\"#2b5ea8\"/><path d=\"M160 90 q30 10 25 40 q-5 25 20 35 q10 20 -5 40 M240 80 q-20 25 5 45 q30 5 25 35\" fill=\"none\" stroke=\"#3fbf6a\" stroke-width=\"12\" stroke-linecap=\"round\" opacity=\".8\"/><ellipse cx=\"210\" cy=\"140\" rx=\"78\" ry=\"26\" fill=\"none\" stroke=\"rgba(255,255,255,.25)\" stroke-width=\"2\"/><ellipse cx=\"210\" cy=\"140\" rx=\"30\" ry=\"78\" fill=\"none\" stroke=\"rgba(255,255,255,.25)\" stroke-width=\"2\"/><ellipse cx=\"210\" cy=\"140\" rx=\"150\" ry=\"40\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-dasharray=\"6 10\" transform=\"rotate(-14 210 140)\"/><circle cx=\"348\" cy=\"104\" r=\"20\" fill=\"#fff\"/><line x1=\"348.0\" y1=\"96.4\" x2=\"348.0\" y2=\"84.0\" stroke=\"#1d1d1f\" stroke-width=\"1.4\"/><line x1=\"355.2\" y1=\"101.7\" x2=\"367.0\" y2=\"97.8\" stroke=\"#1d1d1f\" stroke-width=\"1.4\"/><line x1=\"352.5\" y1=\"110.1\" x2=\"359.8\" y2=\"120.2\" stroke=\"#1d1d1f\" stroke-width=\"1.4\"/><line x1=\"343.5\" y1=\"110.1\" x2=\"336.2\" y2=\"120.2\" stroke=\"#1d1d1f\" stroke-width=\"1.4\"/><line x1=\"340.8\" y1=\"101.7\" x2=\"329.0\" y2=\"97.8\" stroke=\"#1d1d1f\" stroke-width=\"1.4\"/><polygon points=\"348.0,96.4 355.2,101.7 352.5,110.1 343.5,110.1 340.8,101.7\" fill=\"#1d1d1f\"/><circle cx=\"348\" cy=\"104\" r=\"18.5\" fill=\"none\" stroke=\"rgba(0,0,0,.15)\" stroke-width=\"3\"/></svg>", "serieA": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"200\" y1=\"80\" x2=\"295\" y2=\"80\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"282\" y2=\"128\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"248\" y2=\"162\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"200\" y2=\"175\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"153\" y2=\"162\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"118\" y2=\"128\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"105\" y2=\"80\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"118\" y2=\"32\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"152\" y2=\"-2\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"200\" y2=\"-15\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"248\" y2=\"-2\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><line x1=\"200\" y1=\"80\" x2=\"282\" y2=\"32\" stroke=\"#ffd34d\" stroke-width=\"4\" opacity=\".35\" stroke-linecap=\"round\"/><polygon points=\"200.0,18.0 215.3,59.0 259.0,60.8 224.7,88.0 236.4,130.2 200.0,106.0 163.6,130.2 175.3,88.0 141.0,60.8 184.7,59.0\" fill=\"#ffc81f\" stroke=\"#fff3b0\" stroke-width=\"4\" stroke-linejoin=\"round\"/><rect x=\"0\" y=\"160\" width=\"400\" height=\"50\" fill=\"#14a04f\"/><rect x=\"0\" y=\"160\" width=\"25\" height=\"50\" fill=\"#18b35a\"/><rect x=\"50\" y=\"160\" width=\"25\" height=\"50\" fill=\"#18b35a\"/><rect x=\"100\" y=\"160\" width=\"25\" height=\"50\" fill=\"#18b35a\"/><rect x=\"150\" y=\"160\" width=\"25\" height=\"50\" fill=\"#18b35a\"/><rect x=\"200\" y=\"160\" width=\"25\" height=\"50\" fill=\"#18b35a\"/><rect x=\"250\" y=\"160\" width=\"25\" height=\"50\" fill=\"#18b35a\"/><rect x=\"300\" y=\"160\" width=\"25\" height=\"50\" fill=\"#18b35a\"/><rect x=\"350\" y=\"160\" width=\"25\" height=\"50\" fill=\"#18b35a\"/><line x1=\"0\" y1=\"163\" x2=\"400\" y2=\"163\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"3\"/><ellipse cx=\"200\" cy=\"190\" rx=\"60\" ry=\"14\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" opacity=\".7\"/></svg>", "serieB": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"178\" width=\"400\" height=\"32\" fill=\"#3f9a3a\"/><rect x=\"0\" y=\"178\" width=\"25\" height=\"32\" fill=\"#4aa944\"/><rect x=\"50\" y=\"178\" width=\"25\" height=\"32\" fill=\"#4aa944\"/><rect x=\"100\" y=\"178\" width=\"25\" height=\"32\" fill=\"#4aa944\"/><rect x=\"150\" y=\"178\" width=\"25\" height=\"32\" fill=\"#4aa944\"/><rect x=\"200\" y=\"178\" width=\"25\" height=\"32\" fill=\"#4aa944\"/><rect x=\"250\" y=\"178\" width=\"25\" height=\"32\" fill=\"#4aa944\"/><rect x=\"300\" y=\"178\" width=\"25\" height=\"32\" fill=\"#4aa944\"/><rect x=\"350\" y=\"178\" width=\"25\" height=\"32\" fill=\"#4aa944\"/><line x1=\"0\" y1=\"181\" x2=\"400\" y2=\"181\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"3\"/><rect x=\"60\" y=\"152\" width=\"62\" height=\"26\" fill=\"#7fd36b\"/><rect x=\"116\" y=\"126\" width=\"62\" height=\"52\" fill=\"#6cc55a\"/><rect x=\"172\" y=\"100\" width=\"62\" height=\"78\" fill=\"#7fd36b\"/><rect x=\"228\" y=\"74\" width=\"62\" height=\"104\" fill=\"#6cc55a\"/><rect x=\"284\" y=\"48\" width=\"62\" height=\"130\" fill=\"#7fd36b\"/><path d=\"M70 150 L330 30\" stroke=\"#fff\" stroke-width=\"10\" stroke-linecap=\"round\"/><polygon points=\"342,22 310,26 330,52\" fill=\"#fff\"/><circle cx=\"92\" cy=\"120\" r=\"16\" fill=\"#fff\"/><line x1=\"92.0\" y1=\"113.9\" x2=\"92.0\" y2=\"104.0\" stroke=\"#1d1d1f\" stroke-width=\"1.1\"/><line x1=\"97.8\" y1=\"118.1\" x2=\"107.2\" y2=\"115.1\" stroke=\"#1d1d1f\" stroke-width=\"1.1\"/><line x1=\"95.6\" y1=\"124.9\" x2=\"101.4\" y2=\"132.9\" stroke=\"#1d1d1f\" stroke-width=\"1.1\"/><line x1=\"88.4\" y1=\"124.9\" x2=\"82.6\" y2=\"132.9\" stroke=\"#1d1d1f\" stroke-width=\"1.1\"/><line x1=\"86.2\" y1=\"118.1\" x2=\"76.8\" y2=\"115.1\" stroke=\"#1d1d1f\" stroke-width=\"1.1\"/><polygon points=\"92.0,113.9 97.8,118.1 95.6,124.9 88.4,124.9 86.2,118.1\" fill=\"#1d1d1f\"/><circle cx=\"92\" cy=\"120\" r=\"14.5\" fill=\"none\" stroke=\"rgba(0,0,0,.15)\" stroke-width=\"3\"/></svg>", "copa": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"20\" y=\"40\" width=\"70\" height=\"18\" rx=\"5\" fill=\"rgba(255,255,255,.18)\"/><rect x=\"20\" y=\"80\" width=\"70\" height=\"18\" rx=\"5\" fill=\"rgba(255,255,255,.18)\"/><rect x=\"20\" y=\"120\" width=\"70\" height=\"18\" rx=\"5\" fill=\"rgba(255,255,255,.18)\"/><rect x=\"20\" y=\"160\" width=\"70\" height=\"18\" rx=\"5\" fill=\"rgba(255,255,255,.18)\"/><path d=\"M90 49 H120 V89 H90 M120 69 H150\" fill=\"none\" stroke=\"#ffd34d\" stroke-width=\"4\"/><path d=\"M90 129 H120 V169 H90 M120 149 H150\" fill=\"none\" stroke=\"#ffd34d\" stroke-width=\"4\"/><rect x=\"150\" y=\"60\" width=\"60\" height=\"18\" rx=\"5\" fill=\"rgba(255,255,255,.25)\"/><rect x=\"150\" y=\"140\" width=\"60\" height=\"18\" rx=\"5\" fill=\"rgba(255,255,255,.25)\"/><path d=\"M210 69 H240 V149 H210 M240 109 H262\" fill=\"none\" stroke=\"#ffd34d\" stroke-width=\"4\"/><path d=\"M280 50 H360 V70 Q360 120 320 130 Q280 120 280 70 Z\" fill=\"#ffc81f\"/><path d=\"M280 62 Q256 62 260 84 Q264 100 284 102\" fill=\"none\" stroke=\"#ffc81f\" stroke-width=\"7\"/><path d=\"M360 62 Q384 62 380 84 Q376 100 356 102\" fill=\"none\" stroke=\"#ffc81f\" stroke-width=\"7\"/><rect x=\"312\" y=\"128\" width=\"16\" height=\"26\" fill=\"#e0a91a\"/><rect x=\"292\" y=\"152\" width=\"56\" height=\"16\" rx=\"3\" fill=\"#8a5a07\"/><rect x=\"286\" y=\"166\" width=\"68\" height=\"14\" rx=\"3\" fill=\"#6b4505\"/><path d=\"M296 60 Q300 100 320 112\" fill=\"none\" stroke=\"#fff3b0\" stroke-width=\"5\" opacity=\".7\" stroke-linecap=\"round\"/></svg>", "carioca": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"330\" cy=\"50\" r=\"24\" fill=\"#ffb27a\" opacity=\".85\"/><path d=\"M0 150 Q40 120 80 128 Q110 70 140 125 L190 150 Z\" fill=\"#7a1d1d\" opacity=\".6\"/><path d=\"M170 150 Q200 140 230 120 Q260 20 300 40 Q330 60 330 150 Z\" fill=\"#8f2222\"/><path d=\"M120 100 L265 45\" stroke=\"#fff\" stroke-width=\"2\"/><rect x=\"186\" y=\"74\" width=\"20\" height=\"14\" rx=\"3\" fill=\"#fff\"/><line x1=\"196\" y1=\"68\" x2=\"196\" y2=\"75\" stroke=\"#fff\" stroke-width=\"2\"/><rect x=\"0\" y=\"148\" width=\"400\" height=\"22\" fill=\"#2a6fb0\" opacity=\".85\"/><path d=\"M20 158 h30 M90 162 h40 M200 157 h30 M300 161 h40\" stroke=\"#fff\" stroke-width=\"2\" opacity=\".6\"/><rect x=\"0\" y=\"170\" width=\"400\" height=\"40\" fill=\"#14a04f\"/><rect x=\"0\" y=\"170\" width=\"25\" height=\"40\" fill=\"#18b35a\"/><rect x=\"50\" y=\"170\" width=\"25\" height=\"40\" fill=\"#18b35a\"/><rect x=\"100\" y=\"170\" width=\"25\" height=\"40\" fill=\"#18b35a\"/><rect x=\"150\" y=\"170\" width=\"25\" height=\"40\" fill=\"#18b35a\"/><rect x=\"200\" y=\"170\" width=\"25\" height=\"40\" fill=\"#18b35a\"/><rect x=\"250\" y=\"170\" width=\"25\" height=\"40\" fill=\"#18b35a\"/><rect x=\"300\" y=\"170\" width=\"25\" height=\"40\" fill=\"#18b35a\"/><rect x=\"350\" y=\"170\" width=\"25\" height=\"40\" fill=\"#18b35a\"/><line x1=\"0\" y1=\"173\" x2=\"400\" y2=\"173\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"3\"/></svg>", "paulista": "<svg viewBox=\"0 0 400 210\" preserveAspectRatio=\"xMidYMax meet\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"0\" y=\"90\" width=\"40\" height=\"90\" fill=\"#4a4d57\"/><rect x=\"6\" y=\"102\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"18\" y=\"102\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"30\" y=\"102\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"6\" y=\"120\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"18\" y=\"120\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"30\" y=\"120\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"6\" y=\"138\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"18\" y=\"138\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"30\" y=\"138\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"6\" y=\"156\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"18\" y=\"156\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"30\" y=\"156\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"6\" y=\"174\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"18\" y=\"174\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"30\" y=\"174\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"44\" y=\"60\" width=\"30\" height=\"120\" fill=\"#4a4d57\"/><rect x=\"50\" y=\"72\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"62\" y=\"72\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"50\" y=\"90\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"62\" y=\"90\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"50\" y=\"108\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"62\" y=\"108\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"50\" y=\"126\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"62\" y=\"126\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"50\" y=\"144\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"62\" y=\"144\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"50\" y=\"162\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"62\" y=\"162\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"78\" y=\"110\" width=\"46\" height=\"70\" fill=\"#4a4d57\"/><rect x=\"84\" y=\"122\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"96\" y=\"122\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"108\" y=\"122\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"84\" y=\"140\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"96\" y=\"140\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"108\" y=\"140\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"84\" y=\"158\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"96\" y=\"158\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"108\" y=\"158\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"128\" y=\"40\" width=\"34\" height=\"140\" fill=\"#4a4d57\"/><rect x=\"134\" y=\"52\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"146\" y=\"52\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"134\" y=\"70\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"146\" y=\"70\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"134\" y=\"88\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"146\" y=\"88\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"134\" y=\"106\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"146\" y=\"106\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"134\" y=\"124\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"146\" y=\"124\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"134\" y=\"142\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"146\" y=\"142\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"134\" y=\"160\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"146\" y=\"160\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"166\" y=\"80\" width=\"40\" height=\"100\" fill=\"#4a4d57\"/><rect x=\"172\" y=\"92\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"184\" y=\"92\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"196\" y=\"92\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"172\" y=\"110\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"184\" y=\"110\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"196\" y=\"110\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"172\" y=\"128\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"184\" y=\"128\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"196\" y=\"128\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"172\" y=\"146\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"184\" y=\"146\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"196\" y=\"146\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"172\" y=\"164\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"184\" y=\"164\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"196\" y=\"164\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"300\" y=\"70\" width=\"30\" height=\"110\" fill=\"#4a4d57\"/><rect x=\"306\" y=\"82\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"318\" y=\"82\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"306\" y=\"100\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"318\" y=\"100\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"306\" y=\"118\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"318\" y=\"118\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"306\" y=\"136\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"318\" y=\"136\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"306\" y=\"154\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"318\" y=\"154\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"306\" y=\"172\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"318\" y=\"172\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"334\" y=\"100\" width=\"40\" height=\"80\" fill=\"#4a4d57\"/><rect x=\"340\" y=\"112\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"352\" y=\"112\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"364\" y=\"112\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"340\" y=\"130\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"352\" y=\"130\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"364\" y=\"130\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"340\" y=\"148\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"352\" y=\"148\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"364\" y=\"148\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"340\" y=\"166\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"352\" y=\"166\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"364\" y=\"166\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"378\" y=\"50\" width=\"30\" height=\"130\" fill=\"#4a4d57\"/><rect x=\"384\" y=\"62\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"396\" y=\"62\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"384\" y=\"80\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"396\" y=\"80\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"384\" y=\"98\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"396\" y=\"98\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"384\" y=\"116\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"396\" y=\"116\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"384\" y=\"134\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"396\" y=\"134\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"384\" y=\"152\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"396\" y=\"152\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"384\" y=\"170\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><rect x=\"396\" y=\"170\" width=\"5\" height=\"7\" fill=\"#ffd34d\" opacity=\".55\"/><path d=\"M235 175 L262 30 L289 175\" fill=\"none\" stroke=\"#e9e9ee\" stroke-width=\"9\" stroke-linejoin=\"round\"/><line x1=\"258\" y1=\"50\" x2=\"150\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"266\" y1=\"50\" x2=\"370\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"256\" y1=\"64\" x2=\"162\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"268\" y1=\"64\" x2=\"358\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"253\" y1=\"78\" x2=\"174\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"271\" y1=\"78\" x2=\"346\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"250\" y1=\"92\" x2=\"186\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"274\" y1=\"92\" x2=\"334\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"248\" y1=\"106\" x2=\"198\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"276\" y1=\"106\" x2=\"322\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"245\" y1=\"120\" x2=\"210\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><line x1=\"279\" y1=\"120\" x2=\"310\" y2=\"160\" stroke=\"#e9e9ee\" stroke-width=\"1.6\"/><path d=\"M120 160 Q262 150 400 160\" stroke=\"#e9e9ee\" stroke-width=\"6\" fill=\"none\"/><rect x=\"0\" y=\"178\" width=\"400\" height=\"32\" fill=\"#14a04f\"/><rect x=\"0\" y=\"178\" width=\"25\" height=\"32\" fill=\"#18b35a\"/><rect x=\"50\" y=\"178\" width=\"25\" height=\"32\" fill=\"#18b35a\"/><rect x=\"100\" y=\"178\" width=\"25\" height=\"32\" fill=\"#18b35a\"/><rect x=\"150\" y=\"178\" width=\"25\" height=\"32\" fill=\"#18b35a\"/><rect x=\"200\" y=\"178\" width=\"25\" height=\"32\" fill=\"#18b35a\"/><rect x=\"250\" y=\"178\" width=\"25\" height=\"32\" fill=\"#18b35a\"/><rect x=\"300\" y=\"178\" width=\"25\" height=\"32\" fill=\"#18b35a\"/><rect x=\"350\" y=\"178\" width=\"25\" height=\"32\" fill=\"#18b35a\"/><line x1=\"0\" y1=\"181\" x2=\"400\" y2=\"181\" stroke=\"rgba(255,255,255,.55)\" stroke-width=\"3\"/></svg>"};
+  var HUB = {
+    regioes: {crumb: 'Bem-vindo', title: 'O que você quer ver?', cards: [
+      {key: 'brasil', nome: 'Brasil', desc: 'Brasileirão Séries A e B, Copa do Brasil, Carioca e Paulistão', bg: 'linear-gradient(150deg,#109a4c,#0a5a2e)', abre: 'brasil'},
+      {key: 'asul', nome: 'América do Sul', desc: 'Libertadores e Campeonato Argentino', bg: 'linear-gradient(150deg,#e0a21b,#8a5a07)', breve: true},
+      {key: 'europa', nome: 'Europa', desc: 'Champions, Premier League, La Liga, Serie A, Bundesliga, Ligue 1 e Português', bg: 'linear-gradient(150deg,#2f5bd8,#162f7a)', breve: true},
+      {key: 'outros', nome: 'Outros', desc: 'Seleção Brasileira, Copa do Mundo e Mundial de Clubes', bg: 'linear-gradient(150deg,#5a5f6e,#2a2d36)', breve: true}
+    ]},
+    brasil: {crumb: 'Brasil', title: 'Escolha o campeonato', cards: [
+      {key: 'serieA', nome: 'Brasileirão Série A', bar: '#18b35a', comp: 'serieA'},
+      {key: 'serieB', nome: 'Brasileirão Série B', bar: '#7fd36b', breve: true},
+      {key: 'copa', nome: 'Copa do Brasil', bar: '#e8b923', breve: true},
+      {key: 'carioca', nome: 'Campeonato Carioca', bar: '#e23b3b', comp: 'carioca'},
+      {key: 'paulista', nome: 'Paulistão', bar: '#d9d9d9', comp: 'paulista'}
+    ]}
+  };
+  var COMP = null, hubLevel = null, hubSel = 0;
+  try { COMP = localStorage.getItem('limatv.comp') || null; } catch (e) {}
+  var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+  function compGames(comp) {
+    if (comp === 'serieA') return site ? site.jogos : [];
+    for (var i = 0; i < est.length; i++) if (est[i].id === comp) return est[i].jogos || [];
+    return [];
+  }
+  function compInfo(card) {
+    // devolve {desc, st, on}: texto de apoio e situação (ao vivo, próximo jogo, em breve)
+    if (card.breve) return {desc: card.desc || '', st: 'Em breve', on: false};
+    var comps = card.abre === 'brasil' ? ['serieA', 'carioca', 'paulista'] : [card.comp];
+    var now = Date.now(), live = false, next = null;
+    comps.forEach(function (c) { compGames(c).forEach(function (j) {
+      if (LIVE[j.status]) live = true;
+      var t = Date.parse(j.data);
+      if (j.status !== 'FINISHED' && j.status !== 'POSTPONED' && t > now - 3 * 3600000 && (!next || t < Date.parse(next.data))) next = j;
+    }); });
+    var desc = card.desc || '';
+    if (card.comp === 'serieA' && site) {
+      var acabou = site.jogos.length && site.jogos.every(function (j) { return j.status === 'FINISHED'; });
+      var lider = site.times.slice().sort(function (x, y) { return x.pos - y.pos; })[0];
+      desc = acabou && lider ? 'Campeão: ' + lider.nome : (next ? 'Rodada ' + next.rodada : '');
+    } else if (card.comp) desc = next && next.fase ? next.fase : '';
+    if (live) return {desc: desc, st: '● Ao vivo agora', on: true};
+    if (next) { var d = new Date(Date.parse(next.data)); return {desc: desc, st: 'Próximo jogo: ' + d.getDate() + ' ' + MESES[d.getMonth()], on: false}; }
+    return {desc: desc, st: card.comp === 'serieA' ? 'Temporada encerrada' : 'Sem jogos marcados', on: false};
+  }
+  function showHub(level, selKey) {
+    hubLevel = level;
+    var L = HUB[level], box = $('hubGrid');
+    $('hubCrumb').textContent = L.crumb; $('hubTitle').textContent = L.title;
+    $('hub').className = 'on ' + level;
+    document.body.classList.add('hubon');
+    $('hubHint').innerHTML = level === 'regioes' ? 'Use <b>◀ ▶</b> para escolher e <b>OK</b> para entrar' :
+      '<b>OK</b> abre o campeonato · <b>Voltar</b> retorna às regiões';
+    box.innerHTML = '';
+    hubSel = 0;
+    L.cards.forEach(function (c, i) {
+      if (c.key === selKey) hubSel = i;
+      var info = compInfo(c);
+      var el2 = el('div', 'hcard' + (c.breve ? ' soon' : ''));
+      if (c.bg) el2.style.background = c.bg;
+      el2.innerHTML = (c.bar ? '<div class="bar" style="background:' + c.bar + '"></div>' : '') +
+        '<h3>' + esc(c.nome) + '</h3>' + (info.desc ? '<p>' + esc(info.desc) + '</p>' : '') +
+        '<div class="st' + (info.on ? ' on' : '') + '">' + esc(info.st) + '</div>' +
+        '<div class="art">' + (ART[c.key] || '') + '</div>';
+      // arte oficial, se você colocar o arquivo na pasta tv/campeonatos
+      var img = new Image();
+      img.onload = function () { var a = el2.querySelector('.art'); a.innerHTML = ''; img.className = 'logo'; a.appendChild(img); };
+      img.src = ARTES + c.key + '.png?v=' + Math.floor(Date.now() / 86400000);
+      el2._card = c;
+      box.appendChild(el2);
+    });
+    paintHub();
+  }
+  function paintHub() {
+    [].forEach.call($('hubGrid').children, function (e, i) {
+      e.className = e.className.replace(/ ?focus/g, '') + (i === hubSel ? ' focus' : '');
+    });
+  }
+  function hubOk() {
+    var c = $('hubGrid').children[hubSel]._card;
+    if (c.breve) { toast(c.nome + ': em breve na Lima TV'); return; }
+    if (c.abre) { showHub(c.abre, COMP); return; }
+    COMP = c.comp;
+    try { localStorage.setItem('limatv.comp', COMP); } catch (e) {}
+    hubLevel = null; $('hub').className = ''; document.body.classList.remove('hubon');
+    cur = {row: 0, col: 0}; memory = {};
+    drawAll();
+  }
+  function hubKey(k, K) {
+    var n = $('hubGrid').children.length;
+    if (k === K.left) hubSel = Math.max(0, hubSel - 1);
+    else if (k === K.right) hubSel = Math.min(n - 1, hubSel + 1);
+    else if (k === K.ok) { hubOk(); return true; }
+    else if (k === K.back || k === 27 || k === 8) {
+      if (hubLevel === 'brasil') showHub('regioes', 'brasil'); else TV.back();
+      return true;
+    } else return false;
+    paintHub(); return true;
+  }
 
   var refreshT;
   function schedule() {
@@ -333,6 +441,20 @@
   }
 
   // Entre temporadas: sem jogos pela frente. Mostra o campeão (ou a data de início da próxima, quando já houver jogos marcados).
+  // Estadual sem jogo nos próximos dias (ou temporada ainda não divulgada)
+  function drawEstEmpty() {
+    var c = shownEst[0], nome = c ? c.nome : (COMP === 'carioca' ? 'Campeonato Carioca' : 'Paulistão');
+    var now = Date.now(), next = null;
+    (c ? c.jogos : []).forEach(function (j) { var t = Date.parse(j.data); if (t > now && (!next || t < Date.parse(next.data))) next = j; });
+    $('heroTag').textContent = nome;
+    $('heroMatch').innerHTML = '';
+    if (next) { var d = new Date(Date.parse(next.data)); $('heroInfo').textContent = 'Próximo jogo em ' + d.getDate() + ' de ' + MESES[d.getMonth()] + '.'; }
+    else $('heroInfo').textContent = 'A tabela de jogos ainda não foi divulgada.';
+    $('heroBtns').innerHTML = '';
+    document.documentElement.style.setProperty('--c1', COMP === 'carioca' ? '#6b1d1d' : '#3a3d48');
+    document.documentElement.style.setProperty('--c2', '#2a2140');
+  }
+
   function drawOffSeason() {
     var list = site.times.slice().sort(function (x, y) { return x.pos - y.pos; });
     var ano = String(site.temporada.inicio || '').slice(0, 4);
@@ -374,12 +496,12 @@
   }
 
   function drawMatches(r) {
-    $('roundTitle').textContent = est.length ? 'Brasileirão · próximos jogos' : 'Próximos jogos';
-    drawMatchRow('matches', r.jogos);
+    $('roundTitle').textContent = 'Próximos jogos';
+    drawMatchRow('matches', COMP === 'serieA' ? r.jogos : []);
     for (var i = 0; i < 2; i++) {
-      var c = est[i], box = $('est' + i);
+      var c = shownEst[i], box = $('est' + i);
       if (!c) { box.innerHTML = ''; box.parentNode.style.display = 'none'; continue; }
-      $('est' + i + 'Title').textContent = c.nome;
+      $('est' + i + 'Title').textContent = 'Jogos';
       drawMatchRow('est' + i, estGames(c));
     }
   }
@@ -551,14 +673,19 @@
   function drawAll() {
     if (!site) return;
     regTeams();
+    if (hubLevel) showHub(hubLevel, ($('hubGrid').children[hubSel] || {})._card ? $('hubGrid').children[hubSel]._card.key : null);
+    var showBR = COMP === 'serieA';
+    shownEst = est.filter(function (c) { return c.id === COMP; });
+    document.body.classList[showBR ? 'remove' : 'add']('estview');
     var r = roundGames();
-    var eg = allEstGames();
-    var pool = r.jogos.concat(eg.filter(function (j) { return j.status !== 'FINISHED'; }));
+    var eg = [];
+    shownEst.forEach(function (c) { eg = eg.concat(estGames(c)); });
+    var pool = showBR ? r.jogos.slice() : eg.filter(function (j) { return j.status !== 'FINISHED'; });
     pool.sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); });
     var fj = featured(pool);
-    if (fj) drawHero(fj); else drawOffSeason();
-    drawLive(r.jogos.concat(eg));
-    drawMyTeam();
+    if (fj) drawHero(fj); else if (showBR) drawOffSeason(); else drawEstEmpty();
+    drawLive(showBR ? r.jogos : eg);
+    if (showBR) drawMyTeam();
     drawMatches(r);
     drawHighlights();
     // Ao descer para os jogos, o foco começa no próximo jogo (os resultados recentes ficam à esquerda).
@@ -577,9 +704,12 @@
       [].slice.call($('highlights').children),
       [$('table')]
     ];
-    if (!rows[cur.row] || !rows[cur.row].length) cur.row = 1;
+    if (COMP !== 'serieA') { rows[5] = []; rows[6] = []; }
+    if (!rows[cur.row] || !rows[cur.row].length) cur.row = topRow();
     if (cur.col >= rows[cur.row].length) cur.col = rows[cur.row].length - 1;
   }
+
+  function topRow() { for (var i = 0; i < rows.length; i++) if (rows[i].length) return i; return 0; }
 
   function paint() {
     rows.forEach(function (r, ri) { r.forEach(function (e, ci) {
@@ -589,9 +719,11 @@
     }); });
     // Rolagem vertical: o topo fica parado até sair do dock.
     var tgt = [null, null, $('matches'), $('est0'), $('est1'), $('highlights'), $('table')][cur.row];
-    var y = tgt && cur.row >= 2 ? -(tgt.parentNode.offsetTop - 70) : 0;
+    // a primeira fileira com foco não rola a página (o destaque do topo continua à vista)
+    var first = cur.row === topRow();
+    var y = tgt && cur.row >= 2 && !first ? -(tgt.parentNode.offsetTop - 70) : 0;
     $('page').style.transform = 'translateY(' + y + 'px)';
-    $('brand').style.opacity = cur.row >= 2 ? 0 : 1;
+    $('brand').style.opacity = cur.row >= 2 && !first ? 0 : 1;
     // Rolagem horizontal dos jogos
     if (cur.row === HL) hlScroll(cur.col);
     if (cur.row >= 2 && cur.row <= 4) {
@@ -617,6 +749,7 @@
 
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, K = TV.keys;
+    if (hubLevel) { if (hubKey(k, K)) e.preventDefault(); return; }
     if (picking) {
       var cols = 7, n2 = pickItems.length;
       if (k === K.left) pickSel = Math.max(0, pickSel - 1);
@@ -643,7 +776,8 @@
     else if (k === K.down) move(1, 0);
     else if (k === K.ok) { var t = rows[cur.row][cur.col]; if (t && t._act) t._act(); }
     else if (k === K.back || k === 27 || k === 8) {
-      if (cur.row !== 1) { cur.row = 1; cur.col = memory[1] || 0; paint(); } else TV.back();
+      var top = topRow();
+      if (cur.row !== top) { cur.row = top; cur.col = memory[top] || 0; paint(); } else showHub('brasil', COMP);
     } else return;
     e.preventDefault();
   });
@@ -662,6 +796,8 @@
   // ---------- Início ----------
   tick(); setInterval(tick, 5000);
   try { var cached = localStorage.getItem('limatv.site'); if (cached) { site = JSON.parse(cached); site.times.forEach(function (t) { teams[t.id] = t; }); } } catch (e) {}
+  // Ao abrir, mostra a pré-tela com a última escolha já selecionada.
+  showHub('regioes', 'brasil');
   loadApps(function () { drawDock(); collect(); paint(); drawAll(); loadData(); });
   // Ao voltar de um app, atualiza na hora.
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tick(); loadData(); } });
