@@ -163,6 +163,83 @@
     TV.launch(app.id, null, function (ok) { if (!ok) toast('Não consegui abrir ' + (a ? a.name : '')); });
   }
 
+  // ---------- Vídeo dentro da Lima TV ----------
+  // Os melhores momentos tocam aqui mesmo, num player do YouTube por cima da tela: o Voltar fecha o vídeo e a
+  // pessoa continua onde estava. A página do player fica no GitHub Pages (o YouTube exige um endereço de origem,
+  // que o app instalado não tem). Se o vídeo não puder tocar fora do YouTube, abre o app do YouTube como antes.
+  var PLAYER = 'https://limamatt.github.io/lima-score/tv/player.html';
+  var video = null;   // {id, frame, box, timer, aviso}
+  var MIDIA = {play: 415, pause: 19, playpause: 10252, ff: 417, rw: 412, stop: 413};
+  function tituloVideo(j) {
+    var h = teams[j.casa] || {}, a = teams[j.fora] || {};
+    return (h.nome || '') + ' ' + (j.gols_casa == null ? '' : j.gols_casa) + ' × ' + (j.gols_fora == null ? '' : j.gols_fora) + ' ' + (a.nome || '') + '  ·  ' + label(j);
+  }
+  function playVideo(id, titulo) {
+    closeVideo();
+    var box = el('div', ''); box.id = 'video';
+    box.innerHTML = '<div class="vload"><div class="spin"></div><div>' + esc(titulo || 'Melhores momentos') + '</div></div>' +
+      '<iframe allow="autoplay; encrypted-media" tabindex="-1"></iframe>' +
+      '<div class="vbar"><div class="vt">' + esc(titulo || 'Melhores momentos') + '</div><div class="vtrack"><i></i></div>' +
+      '<div class="vk"><b>OK</b> pausa · <b>◀ ▶</b> 10 segundos · <b>Voltar</b> sai do vídeo</div></div>';
+    $('stage').appendChild(box);
+    var fr = box.querySelector('iframe');
+    video = {id: id, frame: fr, box: box, tempo: 0, duracao: 0, tocando: false, inicio: Date.now()};
+    fr.src = PLAYER + '?v=' + encodeURIComponent(id);
+    // sem resposta do player em 15 s: abre no app do YouTube
+    video.timer = setTimeout(function () { if (video && !video.pronto) desiste(); }, 15000);
+    mostraBarra();
+    try { ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaFastForward', 'MediaRewind', 'MediaStop'].forEach(function (k) { window.tizen.tvinputdevice.registerKey(k); }); } catch (e) {}
+  }
+  function closeVideo() {
+    if (!video) return;
+    clearTimeout(video.timer); clearTimeout(video.barra); clearInterval(video.relogio);
+    video.frame.src = 'about:blank';
+    if (video.box.parentNode) video.box.parentNode.removeChild(video.box);
+    video = null;
+  }
+  function desiste() {
+    var id = video && video.id;
+    closeVideo();
+    if (id) openApp('youtube', id);
+  }
+  function cmdVideo(o) { try { video.frame.contentWindow.postMessage(JSON.stringify(o), '*'); } catch (e) {} }
+  function mostraBarra() {
+    if (!video) return;
+    video.box.className = 'barra';
+    clearTimeout(video.barra);
+    video.barra = setTimeout(function () { if (video && video.tocando) video.box.className = ''; }, 4000);
+  }
+  function pintaTempo() {
+    if (!video || !video.duracao) return;
+    var t = video.tempo + (video.tocando ? (Date.now() - video.desde) / 1000 : 0);
+    video.box.querySelector('.vtrack i').style.width = Math.min(100, t / video.duracao * 100) + '%';
+  }
+  window.addEventListener('message', function (e) {
+    if (!video || e.source !== video.frame.contentWindow) return;
+    var m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    if (!m || !m.lima) return;
+    if (m.lima === 'erro') { desiste(); return; }
+    if (m.duracao) video.duracao = m.duracao;
+    if (m.tempo != null) { video.tempo = m.tempo; video.desde = Date.now(); }
+    if (m.lima === 'pronto') { video.pronto = true; video.box.querySelector('.vload').style.display = 'none'; video.relogio = setInterval(pintaTempo, 500); }
+    if (m.lima === 'tocando') { video.tocando = true; video.box.querySelector('.vload').style.display = 'none'; mostraBarra(); }
+    if (m.lima === 'pausado') { video.tocando = false; video.box.className = 'barra'; }
+    if (m.lima === 'fim') { closeVideo(); return; }
+    pintaTempo();
+  });
+  // teclas com o vídeo aberto; devolve true se tratou
+  function videoKey(k, K) {
+    if (!video) return false;
+    if (k === K.back || k === 27 || k === 8 || k === MIDIA.stop) closeVideo();
+    else if (k === K.ok || k === MIDIA.playpause) { cmdVideo({cmd: 'toggle'}); mostraBarra(); }
+    else if (k === MIDIA.play) { cmdVideo({cmd: 'play'}); mostraBarra(); }
+    else if (k === MIDIA.pause) { cmdVideo({cmd: 'pause'}); mostraBarra(); }
+    else if (k === K.right || k === MIDIA.ff) { cmdVideo({cmd: 'seek', s: 10}); mostraBarra(); }
+    else if (k === K.left || k === MIDIA.rw) { cmdVideo({cmd: 'seek', s: -10}); mostraBarra(); }
+    else mostraBarra();
+    return true;
+  }
+
   // ---------- Dados do Lima Score ----------
   function getJSON(url, done) {
     var x = new XMLHttpRequest();
@@ -180,10 +257,20 @@
   function loadData() {
     getJSON(DATA + 'site.json', function (d) {
       if (!d) { if (!site) $('heroTag').textContent = 'Sem conexão com o Lima Score'; schedule(); return; }
-      site = d; teams = {};
+      siteFD = d; teams = {};
       d.times.forEach(function (t) { teams[t.id] = t; });
       try { localStorage.setItem('limatv.site', JSON.stringify(d)); } catch (e) {}
-      drawAll(); schedule();
+      escolheSerieA(); drawAll(); schedule();
+      // Série B (ESPN), no formato dos estaduais
+      getJSON(DATA + 'serieb.json', function (b) {
+        var c = b && b.campeonatos && b.campeonatos[0];
+        if (c) { siteB = comoSite(c, b.atualizado); drawAll(); schedule(); }
+      });
+      // virada de temporada: Série A nova (ESPN) enquanto o site.json ainda está na temporada passada
+      getJSON(DATA + 'seriea_nova.json', function (a) {
+        siteAnova = a && a.campeonatos && a.campeonatos[0] ? comoSite(a.campeonatos[0], a.atualizado) : null;
+        escolheSerieA(); drawAll();
+      });
       // artilharia e assistências do mesmo arquivo da aba Jogadores do site (assistências oficiais do Cartola)
       getJSON(DATA + 'jogadores.json', function (pj) {
         if (pj && pj.jogadores && pj.jogadores.length) { jogs = pj.jogadores; drawAll(); }
@@ -194,16 +281,54 @@
     });
   }
 
-  // ---------- Estaduais (Carioca e Paulistão) ----------
+  // ---------- Brasileirão: Série A (site.json) e Série B (serieb.json) ----------
+  // A tela de liga usa "site"; ele aponta para a liga aberta. siteFD = site.json (football-data, Série A).
+  var siteFD = null, siteA = null, siteB = null, siteAnova = null;
+  function ehLiga(comp) { return comp === 'serieA' || comp === 'serieB'; }
+  function nomeLiga() { return COMP === 'serieB' ? 'Série B' : 'Brasileirão'; }
+  function anoDe(x) { return x ? parseInt(String(x.temporada.inicio || '').slice(0, 4), 10) || 0 : 0; }
+  function escolheSerieA() { siteA = siteAnova && anoDe(siteAnova) > anoDe(siteFD) ? siteAnova : siteFD; if (!site || site === siteFD || site === siteAnova) site = siteA; }
+  // campeonato da ESPN (times embutidos nos jogos) -> mesmo formato do site.json
+  function comoSite(c, atualizado) {
+    var tab = ((c.tabela && c.tabela[0] && c.tabela[0].times) || []).map(semEscudo);
+    var jogos = (c.jogos || []).map(function (j) {
+      var x = {}; for (var k in j) x[k] = j[k];
+      if (typeof x.casa === 'object') { x.casa_t = semEscudo(x.casa); x.casa = x.casa.id; }
+      if (typeof x.fora === 'object') { x.fora_t = semEscudo(x.fora); x.fora = x.fora.id; }
+      return x;
+    });
+    var datas = jogos.map(function (j) { return j.data; }).sort();
+    return {liga: c.id, nome: c.nome, temporada: {inicio: datas[0] || String(c.temporada), fim: datas[datas.length - 1] || ''},
+      atualizado: atualizado || new Date().toISOString(), times: tab, jogos: jogos, jogadores: c.jogadores || []};
+  }
+  function regLiga(x) {
+    if (!x) return;
+    x.jogos.forEach(function (j) { if (j.casa_t && !teams[j.casa]) teams[j.casa] = j.casa_t; if (j.fora_t && !teams[j.fora]) teams[j.fora] = j.fora_t; });
+    x.times.forEach(function (t) { teams[t.id] = t; });
+  }
+
+  // ---------- Estaduais (Carioca e Paulistão) e Copa do Brasil ----------
   // Cada jogo vem com os dois times embutidos; eles entram no mesmo mapa de times do Brasileirão
   // (com id "e<número>"), e assim todo o resto da tela funciona igual.
   var est = [], shownEst = [], estB = [];
+  // time sem escudo na ESPN (clubes pequenos da Copa do Brasil): um escudo cinza com a sigla
+  function semEscudo(t) {
+    if (!t || t.escudo) return t;
+    var sg = String(t.sigla || t.nome || '?').slice(0, 3).replace(/[<>&"']/g, '');
+    t.escudo = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+      '<path d="M50 4 90 16v34c0 24-18 40-40 46C28 90 10 74 10 50V16z" fill="#5b616e" stroke="#8a909c" stroke-width="4"/>' +
+      '<text x="50" y="60" font-family="Arial,sans-serif" font-weight="700" font-size="26" fill="#fff" text-anchor="middle">' + sg + '</text></svg>');
+    return t;
+  }
   function setEstaduais() {
     est = estB;
-    est.forEach(function (c) { (c.jogos || []).forEach(function (j) {
-      if (typeof j.casa === 'object') { j.casa_t = j.casa; j.casa = j.casa.id; }
-      if (typeof j.fora === 'object') { j.fora_t = j.fora; j.fora = j.fora.id; }
-    }); });
+    est.forEach(function (c) {
+      (c.jogos || []).forEach(function (j) {
+        if (typeof j.casa === 'object') { j.casa_t = semEscudo(j.casa); j.casa = j.casa.id; }
+        if (typeof j.fora === 'object') { j.fora_t = semEscudo(j.fora); j.fora = j.fora.id; }
+      });
+      (c.tabela || []).forEach(function (g) { (g.times || []).forEach(semEscudo); });
+    });
   }
   function regTeams() {
     est.forEach(function (c) { (c.jogos || []).forEach(function (j) {
@@ -224,8 +349,18 @@
     list.sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); });
     return list.slice(0, 24);
   }
+  function estGamesTela(c) {
+    var l = estGames(c);
+    if (l.length) return l;
+    var now = Date.now();
+    return (c.jogos || []).filter(function (j) { return j.status !== 'FINISHED' && j.status !== 'POSTPONED' && Date.parse(j.data) > now - 3 * 3600000; })
+      .sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); }).slice(0, 24);
+  }
   function allEstGames() { var out = []; est.forEach(function (c) { out = out.concat(estGames(c)); }); return out; }
-  function label(j) { return j.camp ? j.camp + (j.fase ? ' · ' + j.fase : '') : 'Brasileirão · Rodada ' + j.rodada; }
+  function label(j) {
+    if (j.camp && !j.rodada) return j.camp + (j.fase ? ' · ' + j.fase : '');
+    return (j.camp || 'Brasileirão') + ' · ' + (j.fase || 'Rodada ' + j.rodada);
+  }
 
   var SHOW_DOCK = false;
 
@@ -241,8 +376,8 @@
     ]},
     brasil: {crumb: 'Brasil', title: 'Escolha o campeonato', cards: [
       {key: 'serieA', nome: 'Brasileirão Série A', bar: '#18b35a', comp: 'serieA'},
-      {key: 'serieB', nome: 'Brasileirão Série B', bar: '#7fd36b', breve: true},
-      {key: 'copa', nome: 'Copa do Brasil', bar: '#e8b923', breve: true},
+      {key: 'serieB', nome: 'Brasileirão Série B', bar: '#7fd36b', comp: 'serieB'},
+      {key: 'copa', nome: 'Copa do Brasil', bar: '#e8b923', comp: 'copa'},
       {key: 'carioca', nome: 'Campeonato Carioca', bar: '#e23b3b', comp: 'carioca'},
       {key: 'paulista', nome: 'Paulistão', bar: '#d9d9d9', comp: 'paulista'}
     ]}
@@ -261,7 +396,8 @@
   var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
   function compGames(comp) {
-    if (comp === 'serieA') return site ? site.jogos : [];
+    if (comp === 'serieA') return siteA ? siteA.jogos : [];
+    if (comp === 'serieB') return siteB ? siteB.jogos : [];
     for (var i = 0; i < est.length; i++) if (est[i].id === comp) return est[i].jogos || [];
     return [];
   }
@@ -276,14 +412,15 @@
       if (j.status !== 'FINISHED' && j.status !== 'POSTPONED' && t > now - 3 * 3600000 && (!next || t < Date.parse(next.data))) next = j;
     }); });
     var desc = card.desc || '';
-    if (card.comp === 'serieA' && site) {
-      var acabou = site.jogos.length && site.jogos.every(function (j) { return j.status === 'FINISHED'; });
-      var lider = site.times.slice().sort(function (x, y) { return x.pos - y.pos; })[0];
+    var lg = card.comp === 'serieA' ? siteA : card.comp === 'serieB' ? siteB : null;
+    if (lg) {
+      var acabou = lg.jogos.length && lg.jogos.every(function (j) { return j.status === 'FINISHED'; });
+      var lider = lg.times.slice().sort(function (x, y) { return x.pos - y.pos; })[0];
       desc = acabou && lider ? 'Campeão: ' + lider.nome : (next ? 'Rodada ' + next.rodada : '');
     } else if (card.comp) desc = next && next.fase ? next.fase : '';
     if (live) return {desc: desc, st: '● Ao vivo agora', on: true};
     if (next) { var d = new Date(Date.parse(next.data)); return {desc: desc, st: 'Próximo jogo: ' + d.getDate() + ' ' + MESES[d.getMonth()], on: false}; }
-    return {desc: desc, st: card.comp === 'serieA' ? 'Temporada encerrada' : 'Sem jogos marcados', on: false};
+    return {desc: desc, st: ehLiga(card.comp) ? 'Temporada encerrada' : 'Sem jogos marcados', on: false};
   }
   function showHub(level, selKey, voltando) {
     var mesma = hubLevel === level;   // só atualização dos dados: o foco fica onde está
@@ -330,7 +467,7 @@
 
   // ---------- Jogos na tela inicial ----------
   // Todos os jogos de times brasileiros que o app conhece (Brasileirão e estaduais)
-  function allGames() { return (site ? site.jogos : []).concat(allEstGames()); }
+  function allGames() { return (siteA ? siteA.jogos : []).concat(siteB ? siteB.jogos : [], allEstGames()); }
   function liveGames() {
     var mine = function (j) { return j.casa === MEU_TIME || j.fora === MEU_TIME ? 1 : 0; };
     return allGames().filter(function (j) { return LIVE[j.status]; })
@@ -397,7 +534,7 @@
   function schedule() {
     clearTimeout(refreshT);
     var soon = false, now = Date.now();
-    if (site) site.jogos.concat(allEstGames()).forEach(function (j) {
+    allGames().forEach(function (j) {
       var t = Date.parse(j.data);
       if (LIVE[j.status] || (t - now < 30 * 60000 && now - t < 150 * 60000)) soon = true;
     });
@@ -426,7 +563,7 @@
   // A rodada anterior só sai quando a próxima começa.
   function highlightGames() {
     // estadual: jogos encerrados dos últimos 10 dias
-    if (COMP !== 'serieA') {
+    if (!ehLiga(COMP)) {
       var now = Date.now(), out = [];
       shownEst.forEach(function (c) { (c.jogos || []).forEach(function (j) {
         if (j.status === 'FINISHED' && now - Date.parse(j.data) < 10 * 86400000) out.push(j);
@@ -458,7 +595,7 @@
     list.forEach(function (j) {
       var c = el('div', 'hl');
       c.innerHTML = '<div class="th"><img src="https://i.ytimg.com/vi/' + esc(j.video) + '/hqdefault.jpg"><span class="play">▶</span></div>';
-      c._act = function () { if (j.video) openApp('youtube', j.video); else toast('Vídeo ainda não foi postado'); };
+      c._act = function () { if (j.video) playVideo(j.video, tituloVideo(j)); else toast('Vídeo ainda não foi postado'); };
       c.onclick = c._act;
       box.appendChild(c);
     });
@@ -466,7 +603,9 @@
     if (memory[HL] == null || memory[HL] >= list.length) memory[HL] = 0;
     if (cur.row !== HL) hlScroll(memory[HL]);
     var r = currentRound();
-    $('hlTitle').textContent = COMP === 'serieA' ? 'Melhores momentos · Rodadas ' + (r - 1) + ' e ' + r : 'Melhores momentos';
+    var ult = site.jogos.some(function (j) { return j.rodada === r && j.fase; });
+    $('hlTitle').textContent = !ehLiga(COMP) ? 'Melhores momentos' :
+      ult ? 'Melhores momentos · Rodada ' + (r - 1) + ' e playoff do acesso' : 'Melhores momentos · Rodadas ' + (r - 1) + ' e ' + r;
     // sem vídeo nenhum, a fileira some
     box.parentNode.style.display = list.length ? '' : 'none';
   }
@@ -492,7 +631,7 @@
   function options(j) {
     var out = [];
     if (j.status === 'FINISHED') {
-      if (j.video) out.push({label: 'Melhores momentos', sub: 'YouTube', act: function () { openApp('youtube', j.video); }});
+      if (j.video) out.push({label: 'Melhores momentos', sub: 'YouTube', act: function () { playVideo(j.video, tituloVideo(j)); }});
       return out;
     }
     var lives = j.lives || {};
@@ -533,11 +672,11 @@
     var acabou = all.length && all.every(function (j) { return j.status === 'FINISHED'; });
     var c = list[0] || {};
     if (acabou) {
-      $('heroTag').textContent = 'Fim do Brasileirão ' + ano;
+      $('heroTag').textContent = (COMP === 'serieB' ? 'Fim da Série B ' : 'Fim do Brasileirão ') + ano;
       $('heroMatch').innerHTML = '<div class="team"><img src="' + esc(c.escudo) + '">' + esc(c.nome) + '</div>';
       $('heroInfo').textContent = 'Campeão com ' + c.pts + ' pontos · Até a próxima temporada!';
     } else {
-      $('heroTag').textContent = 'Brasileirão ' + ano;
+      $('heroTag').textContent = nomeLiga() + ' ' + ano;
       $('heroMatch').innerHTML = '';
       $('heroInfo').textContent = 'A tabela de jogos ainda não foi divulgada.';
     }
@@ -568,12 +707,12 @@
 
   function drawMatches(r) {
     $('roundTitle').textContent = 'Próximos jogos';
-    drawMatchRow('matches', COMP === 'serieA' ? r.jogos : []);
+    drawMatchRow('matches', ehLiga(COMP) ? r.jogos : []);
     for (var i = 0; i < 2; i++) {
       var c = shownEst[i], box = $('est' + i);
       if (!c) { box.innerHTML = ''; box.parentNode.style.display = 'none'; continue; }
       $('est' + i + 'Title').textContent = 'Jogos';
-      drawMatchRow('est' + i, estGames(c));
+      drawMatchRow('est' + i, estGamesTela(c));
     }
   }
 
@@ -610,19 +749,23 @@
   function paintModal() { var b = $('modalBtns').children; for (var i = 0; i < b.length; i++) b[i].className = 'btn' + (i === modalSel ? ' focus' : ''); }
   function closeModal() { modalOpen = false; $('modal').className = ''; }
 
-  function zone(pos) { return pos <= 4 ? 'lib' : pos <= 6 ? 'pre' : pos <= 12 ? 'sul' : pos >= 17 ? 'reb' : ''; }
+  function zone(pos) {
+    // Série B: 1º e 2º sobem direto, 3º ao 6º vão ao playoff do acesso, os 4 últimos caem
+    if (COMP === 'serieB') return pos <= 2 ? 'lib' : pos <= 6 ? 'pre' : pos >= 17 ? 'reb' : '';
+    return pos <= 4 ? 'lib' : pos <= 6 ? 'pre' : pos <= 12 ? 'sul' : pos >= 17 ? 'reb' : '';
+  }
 
   // Classificação do estadual na tela: [{grupo, times}] (vazia antes do primeiro jogo)
   function estTable() { var c = shownEst[0]; return c && c.tabela ? c.tabela : []; }
 
   function drawTable() {
-    var br = COMP === 'serieA';
+    var br = ehLiga(COMP);
     var list = site.times.slice().sort(function (a, b) { return a.pos - b.pos; });
     var head = '<div class="tr head"><span class="p">#</span><span class="t" style="margin-left:50px">Clube</span><span class="n">P</span><span class="n">J</span><span class="n">V</span><span class="n">SG</span><span class="f">Últimos</span></div>';
     function col(part, titulo) {
       return '<div class="col">' + (titulo ? '<div class="grp">' + esc(titulo) + '</div>' : '') + head + part.map(function (t) {
         var forma = String(t.forma || '').slice(-5).split('').map(function (r) { return '<b class="' + r + '"></b>'; }).join('');
-        return '<div class="tr ' + (br ? zone(t.pos) : '') + '"><span class="p"><i></i>' + t.pos + '</span><img src="' + esc(t.escudo) + '"><span class="t">' + esc(t.nome) +
+        return '<div class="tr ' + (br && t.j ? zone(t.pos) : '') + '"><span class="p"><i></i>' + t.pos + '</span><img src="' + esc(t.escudo) + '"><span class="t">' + esc(t.nome) +
           '</span><span class="n pts">' + t.pts + '</span><span class="n">' + t.j + '</span><span class="n">' + t.v + '</span><span class="n">' + t.sg +
           '</span><span class="f">' + forma + '</span></div>';
       }).join('') + '</div>';
@@ -661,7 +804,7 @@
   var jogs = null;
   // líderes de um quesito; empatados aparecem juntos (até 2 nomes)
   function lideres(campo) {
-    var base = jogs ? jogs.map(function (x) { return {nome: x.nome, time: x.clube, v: campo === 'gols' ? x.gols : x.assist}; })
+    var base = jogs && site === siteFD ? jogs.map(function (x) { return {nome: x.nome, time: x.clube, v: campo === 'gols' ? x.gols : x.assist}; })
       : (site.jogadores || []).map(function (x) { return {nome: x.nome, time: x.time, v: campo === 'gols' ? x.gols : x.assistencias}; });
     var max = 0;
     base.forEach(function (x) { if ((x.v || 0) > max) max = x.v; });
@@ -679,8 +822,21 @@
   // Resumo do estadual: o líder (de cada grupo, quando houver grupos)
   function drawEstSummary() {
     var box = $('myteam'), g = estTable(), c = shownEst[0];
-    if (!g.length || !c) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    if (!c || (!g.length && !c.campeao_anterior)) { box.innerHTML = ''; box.style.display = 'none'; return; }
     var html = '<div class="hd"><img src="logo-marca.svg"><div><div class="lbl">Resumo</div><div class="nm">' + esc(c.curto || c.nome) + ' agora</div></div></div>';
+    var ca = c.campeao_anterior;
+    if (ca) html += '<div class="ln"><div class="k">Campeão de ' + ca.ano + '</div><div class="v"><img src="' + esc(ca.escudo) + '">' + esc(ca.nome) + '</div></div>';
+    var jogou = g.some(function (x) { return x.times.some(function (t) { return t.j; }); });
+    var prox = estGamesTela(c).filter(function (j) { return j.status !== 'FINISHED'; })[0];
+    if (!jogou && prox) {
+      var d = new Date(Date.parse(prox.data));
+      html += '<div class="ln"><div class="k">' + (ca ? 'Começa' : 'Estreia') + '</div><div class="v">' + d.getDate() + ' de ' + MESES[d.getMonth()] +
+        (prox.fase ? ' · ' + esc(prox.fase) : '') + '</div></div>';
+    }
+    if (!jogou) {
+      g.forEach(function (x) { html += '<div class="ln"><div class="k">' + esc(x.grupo || 'Participantes') + '</div><div class="v">' + x.times.length + ' times</div></div>'; });
+      box.innerHTML = html; box.style.display = ''; return;
+    }
     g.forEach(function (x) {
       var l = x.times[0];
       html += '<div class="ln"><div class="k">Líder' + (x.grupo ? ' do ' + esc(x.grupo) : '') + '</div><div class="v"><img src="' + esc(l.escudo) + '">' +
@@ -693,8 +849,15 @@
     var box = $('myteam');
     var list = site.times.slice().sort(function (x, y) { return x.pos - y.pos; });
     var lider = list[0];
-    var html = '<div class="hd"><img src="logo-marca.svg"><div><div class="lbl">Resumo</div><div class="nm">Brasileirão agora</div></div></div>';
-    html += '<div class="ln"><div class="k">Líder</div><div class="v"><img src="' + esc(lider.escudo) + '">' + esc(lider.nome) + ' · <b>' + lider.pts + ' pts</b></div></div>';
+    var html = '<div class="hd"><img src="logo-marca.svg"><div><div class="lbl">Resumo</div><div class="nm">' + nomeLiga() + ' agora</div></div></div>';
+    if (!lider) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    if (!lider.j) {
+      // temporada nova, ainda sem jogo: quando começa
+      var ini = site.jogos.map(function (j) { return Date.parse(j.data); }).sort()[0];
+      if (ini) { var d = new Date(ini); html += '<div class="ln"><div class="k">Começa</div><div class="v">' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' · ' + site.times.length + ' times</div></div>'; }
+      box.innerHTML = html; box.style.display = ''; return;
+    }
+    html += '<div class="ln"><div class="k">' + (site.jogos.every(function (j) { return j.status === 'FINISHED'; }) ? 'Campeão' : 'Líder') + '</div><div class="v"><img src="' + esc(lider.escudo) + '">' + esc(lider.nome) + ' · <b>' + lider.pts + ' pts</b></div></div>';
     var g = lideres('gols'), a = lideres('assist');
     html += linhaLider(g && g.quem.length > 1 ? 'Artilheiros' : 'Artilheiro', g, 'gols');
     html += linhaLider(a && a.quem.length > 1 ? 'Líderes em assistências' : 'Líder em assistências', a, 'assist.');
@@ -767,21 +930,23 @@
   }
 
   function drawAll() {
+    site = COMP === 'serieB' && siteB ? siteB : siteA;
     if (!site) return;
-    regTeams();
+    regTeams(); regLiga(siteB); regLiga(site === siteAnova ? siteAnova : null);
     if (hubLevel) showHub(hubLevel, ($('hubGrid').children[hubSel] || {})._card ? $('hubGrid').children[hubSel]._card.key : null);
-    var showBR = COMP === 'serieA';
+    var showBR = ehLiga(COMP) && (COMP !== 'serieB' || !!siteB);
     shownEst = est.filter(function (c) { return c.id === COMP; });
     document.body.classList[showBR ? 'remove' : 'add']('estview');
     var r = roundGames();
     var eg = [];
-    shownEst.forEach(function (c) { eg = eg.concat(estGames(c)); });
+    shownEst.forEach(function (c) { eg = eg.concat(estGamesTela(c)); });
     var pool = showBR ? r.jogos.slice() : eg.filter(function (j) { return j.status !== 'FINISHED'; });
     pool.sort(function (a, b) { return Date.parse(a.data) - Date.parse(b.data); });
     var fj = featured(pool);
     if (fj) drawHero(fj); else if (showBR) drawOffSeason(); else drawEstEmpty();
     drawLive(showBR ? r.jogos : eg);
-    if (showBR) drawMyTeam(); else drawEstSummary();
+    // "Meu time" é da Série A; na Série B o resumo é o geral
+    if (showBR && COMP === 'serieB') drawGeneral(); else if (showBR) drawMyTeam(); else drawEstSummary();
     drawMatches(r);
     drawHighlights();
     // Ao descer para os jogos, o foco começa no próximo jogo (os resultados recentes ficam à esquerda).
@@ -852,6 +1017,7 @@
   var lastArrow = 0;
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, K = TV.keys;
+    if (video) { videoKey(k, K); e.preventDefault(); return; }
     if (k === K.left || k === K.right || k === K.up || k === K.down) {
       var agora = Date.now();
       if (agora - lastArrow < 90) { e.preventDefault(); return; }
@@ -903,7 +1069,7 @@
 
   // ---------- Início ----------
   tick(); setInterval(tick, 5000);
-  try { var cached = localStorage.getItem('limatv.site'); if (cached) { site = JSON.parse(cached); site.times.forEach(function (t) { teams[t.id] = t; }); } } catch (e) {}
+  try { var cached = localStorage.getItem('limatv.site'); if (cached) { siteFD = JSON.parse(cached); siteFD.times.forEach(function (t) { teams[t.id] = t; }); escolheSerieA(); } } catch (e) {}
   // Ao abrir, mostra a pré-tela com a última escolha já selecionada.
   showHub('regioes', COMP ? levelOf(COMP) : 'brasil');
   loadApps(function () { drawDock(); collect(); paint(); drawAll(); loadData(); });

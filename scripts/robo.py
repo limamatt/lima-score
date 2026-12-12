@@ -21,7 +21,8 @@ NOTICIAS = ROOT / "data" / "noticias.json"
 ARQUIVOS = ["data/site.json", "data/noticias.json", "data/videos.json", "data/estatisticas.json", "data/lives.json",
             "data/escalacoes.json", "data/jogadores.json", "data/vagas.json", "data/provaveis_ge.json", "data/arbitros_cbf.json", "data/gols_avisados.json", "data/cartola.json",
             "data/detalhes.json", "data/janela.json", "data/fichas.json", "data/fichas_mundo.json",
-            "data/highlights.json", "data/estaduais.json", "data/videos_estaduais.json"]
+            "data/highlights.json", "data/estaduais.json", "data/videos_estaduais.json",
+            "data/serieb.json", "data/seriea_nova.json"]
 DURACAO_MAX = int(5.5 * 3600)  # fica ligado enquanto houver jogo (limite de segurança: 5h30)
 INTERVALO = 30              # segundos entre conferências durante os jogos
 ESPACO_ENTRE_PUBLICACOES = 6 * 60  # site completo: no máximo a cada 6 min durante os jogos
@@ -32,17 +33,18 @@ ESTADUAIS = ROOT / "data" / "estaduais.json"
 
 
 def todos_jogos():
-    """Jogos do Brasileirão e dos estaduais (Lima TV), para saber se há jogo agora."""
+    """Jogos do Brasileirão (A e B), dos estaduais e da Copa do Brasil (Lima TV), para saber se há jogo agora."""
     jogos = []
     try:
         jogos += json.loads(SITE.read_text(encoding="utf-8")).get("jogos", [])
     except Exception:
         pass
-    try:
-        for c in json.loads(ESTADUAIS.read_text(encoding="utf-8")).get("campeonatos", []):
-            jogos += [j for j in c.get("jogos", []) if j.get("data")]
-    except Exception:
-        pass
+    for arq in (ESTADUAIS, ROOT / "data" / "serieb.json", ROOT / "data" / "seriea_nova.json"):
+        try:
+            for c in json.loads(arq.read_text(encoding="utf-8")).get("campeonatos", []):
+                jogos += [j for j in c.get("jogos", []) if j.get("data")]
+        except Exception:
+            pass
     return jogos
 
 
@@ -183,7 +185,8 @@ def main():
             rodar("cartola.py")         # assistências oficiais (Cartola/Globo)
             ultimo_cartola = time.time()
         rodar("update.py")              # placar, tabela e previsões
-        rodar("estaduais.py")           # Campeonato Carioca e Paulistão (Lima TV)
+        rodar("estaduais.py")           # Carioca, Paulistão e Copa do Brasil (Lima TV)
+        rodar("brasileirao.py")         # Série B e a virada de temporada da Série A (Lima TV)
         if volta % 3 == 0:
             rodar("videos_estaduais.py")  # melhores momentos do Carioca e do Paulistão (Lima TV)
         if (volta == 0 and noticias_velhas()) or time.time() - ultima_noticia > 3600:

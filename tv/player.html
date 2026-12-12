@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Lima TV · vídeo</title>
+<style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style></head>
+<body><div id="p"></div>
+<script>
+/* Player dos melhores momentos da Lima TV.
+   A TV abre esta página (no GitHub Pages) dentro de um iframe: assim o YouTube recebe um endereço de origem
+   válido e o vídeo toca sem sair da Lima TV. A TV manda comandos por postMessage ("play", "pause", "toggle",
+   "seek" com segundos) e recebe de volta o estado ("pronto", "tocando", "pausado", "fim", "erro"). */
+(function () {
+  var vid = (location.search.match(/[?&]v=([\w-]{6,20})/) || [])[1];
+  var player = null;
+  function avisa(o) { try { parent.postMessage(JSON.stringify(o), '*'); } catch (e) {} }
+  if (!vid) { avisa({lima: 'erro', codigo: 'sem-video'}); return; }
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player('p', {
+      width: '100%', height: '100%', videoId: vid,
+      playerVars: {autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1},
+      events: {
+        onReady: function () { player.playVideo(); avisa({lima: 'pronto', duracao: player.getDuration()}); },
+        onStateChange: function (e) {
+          var st = {0: 'fim', 1: 'tocando', 2: 'pausado'}[e.data];
+          if (st) avisa({lima: st, tempo: player.getCurrentTime(), duracao: player.getDuration()});
+        },
+        // 101/150: o dono do vídeo não deixa tocar fora do YouTube; 2/5/100: vídeo inválido ou removido
+        onError: function (e) { avisa({lima: 'erro', codigo: e.data}); }
+      }
+    });
+  };
+  window.addEventListener('message', function (e) {
+    var m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    if (!m || !m.cmd || !player || !player.getPlayerState) return;
+    var estado = player.getPlayerState();
+    if (m.cmd === 'toggle') { if (estado === 1) player.pauseVideo(); else player.playVideo(); }
+    else if (m.cmd === 'play') player.playVideo();
+    else if (m.cmd === 'pause') player.pauseVideo();
+    else if (m.cmd === 'seek') {
+      var t = Math.max(0, Math.min(player.getDuration() - 1, player.getCurrentTime() + (m.s || 0)));
+      player.seekTo(t, true);
+      avisa({lima: 'tempo', tempo: t, duracao: player.getDuration()});
+    }
+  });
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function () { avisa({lima: 'erro', codigo: 'sem-youtube'}); };
+  document.head.appendChild(s);
+})();
+</script></body></html>

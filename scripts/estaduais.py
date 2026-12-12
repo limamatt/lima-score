@@ -9,6 +9,7 @@ Onde passa: cada campeonato tem canais padrão e exceções por jogo, em data/tr
 Se a ESPN falhar, o robô só avisa e mantém o arquivo anterior: nada na TV quebra.
 """
 import json
+import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -22,7 +23,13 @@ API = "https://site.api.espn.com/apis/site/v2/sports/soccer/{lg}/scoreboard"
 CAMPEONATOS = [
     {"id": "carioca", "liga": "bra.camp.carioca", "nome": "Campeonato Carioca", "curto": "Carioca"},
     {"id": "paulista", "liga": "bra.camp.paulista", "nome": "Paulistão", "curto": "Paulistão"},
+    # mata-mata: sem classificação; mostra os jogos e o campeão da edição anterior
+    {"id": "copa", "liga": "bra.copa_do_brazil", "nome": "Copa do Brasil", "curto": "Copa do Brasil", "copa": True},
 ]
+# fases da Copa do Brasil (a ESPN manda no "slug" da temporada)
+FASES_COPA = {"first-round": "1ª fase", "second-round": "2ª fase", "third-round": "3ª fase", "fourth-round": "4ª fase",
+              "fifth-round": "5ª fase", "round-of-16": "Oitavas de final", "quarterfinals": "Quartas de final",
+              "semifinals": "Semifinal", "final": "Final"}
 
 # nomes de canal que a ESPN pode mandar -> nome usado na Lima TV
 CANAIS_CONHECIDOS = {
@@ -134,10 +141,15 @@ def campeonato(camp, ano, manual):
         if not casa or not fora:
             continue
         tc, tf = time_(casa), time_(fora)
+        f = fase(ev)
+        if camp.get("copa"):
+            nome_copa(tc); nome_copa(tf)
+            etapa = FASES_COPA.get(((ev.get("season") or {}).get("slug") or ""), "")
+            f = etapa + (" · " + f.lower() if f and etapa and f != "Final" else "") if etapa else f
         jogos.append({
             "id": "e" + str(ev.get("id")),
             "camp": camp["curto"],
-            "fase": fase(ev),
+            "fase": f,
             "data": ev.get("date", ""),
             "status": status(ev),
             "casa": tc, "fora": tf,
@@ -145,12 +157,60 @@ def campeonato(camp, ano, manual):
             "canais": canais_do_jogo(camp, ev, tc, tf, manual),
         })
     jogos.sort(key=lambda j: j["data"])
-    return {"id": camp["id"], "nome": camp["nome"], "curto": camp["curto"], "temporada": ano, "jogos": jogos,
-            "tabela": tabela(camp, ano, jogos)}
+    c = {"id": camp["id"], "nome": camp["nome"], "curto": camp["curto"], "temporada": ano, "jogos": jogos,
+         "tabela": [] if camp.get("copa") else tabela(camp, ano, jogos)}
+    if camp.get("copa"):
+        c["campeao_anterior"] = campeao(camp, ano - 1)
+    return c
+
+
+MINUSCULAS = {"de", "da", "do", "das", "dos", "e"}
+
+
+def nome_copa(t):
+    """Na Copa do Brasil a ESPN corta o nome dos clubes pequenos ("União São") e manda o completo em
+    maiúsculas ("UNIÃO SÃO JOÃO"): usa o completo, arrumado, quando é curto."""
+    c = re.sub(r"\s+U-?\d{2}$", "", t.get("completo") or "").strip()
+    cortado = (t.get("nome") or "").rstrip() != (t.get("nome") or "") or \
+        (t.get("nome") or "").split()[-1:] in ([p] for p in MINUSCULAS)
+    if not c or len(c) > (22 if cortado else 16):
+        return
+    if c.isupper() and " " not in c and len(c) <= 4:
+        pass   # sigla: CSE, URT
+    elif c.isupper():
+        partes = c.lower().split()
+        c = " ".join(p if (p in MINUSCULAS and i) else (p.upper() if len(p) <= 2 and p not in MINUSCULAS else p.capitalize())
+                     for i, p in enumerate(partes))
+    t["nome"] = c
+
+
+def campeao(camp, ano):
+    """Campeão de uma edição da copa: quem venceu o último jogo (a final), contando os pênaltis."""
+    try:
+        d = baixar(API.format(lg=camp["liga"]) + f"?dates={ano}&limit=1000")
+    except Exception:
+        return None
+    finais = [ev for ev in d.get("events", []) if ((ev.get("season") or {}).get("slug") == "final")]
+    if not finais:
+        return None
+    ev = max(finais, key=lambda e: e.get("date", ""))
+    if status(ev) != "FINISHED":
+        return None
+    for c in (ev.get("competitions") or [{}])[0].get("competitors", []):
+        if c.get("winner"):
+            t = time_(c)
+            return {"ano": ano, "nome": t["nome"], "escudo": t["escudo"]}
+    return None
 
 
 STANDINGS = "https://site.api.espn.com/apis/v2/sports/soccer/{lg}/standings?season={ano}"
 GRUPOS = {"group a": "Grupo A", "group b": "Grupo B", "group c": "Grupo C", "group d": "Grupo D"}
+
+
+def nome_grupo(nome):
+    """"Group A", "Taça Guanabara - Group A" -> "Grupo A"."""
+    m = re.search(r"group\s+([a-h])\b", nome.lower())
+    return "Grupo " + m.group(1).upper() if m else GRUPOS.get(nome.strip().lower(), nome)
 
 
 def forma(jogos, tid):
@@ -178,7 +238,7 @@ def tabela(camp, ano, jogos):
     for ch in filhos:
         nome = str(ch.get("name") or "")
         # tabela única (ex.: "2026-27 LALIGA", "League Phase"): sem título de grupo
-        grupo = "" if len(filhos) == 1 else GRUPOS.get(nome.strip().lower(), nome)
+        grupo = "" if len(filhos) == 1 else nome_grupo(nome)
         times = []
         for e in (ch.get("standings") or {}).get("entries", []) or []:
             t = time_(e)
@@ -188,8 +248,13 @@ def tabela(camp, ano, jogos):
                      e=num("ties"), d=num("losses"), sg=num("pointDifferential"), forma=forma(jogos, t["id"]))
             times.append(t)
         times.sort(key=lambda t: t["pos"])
-        # antes do primeiro jogo a ESPN às vezes manda a tabela vazia ou zerada: sem jogo disputado, não mostra
-        if times and any(t["j"] for t in times):
+        # antes do primeiro jogo a tabela vem zerada: mostra assim mesmo (o torcedor já vê os grupos),
+        # em ordem alfabética
+        if times:
+            if not any(t["j"] for t in times):
+                times.sort(key=lambda t: t["nome"])
+                for i, t in enumerate(times):
+                    t["pos"] = i + 1
             grupos.append({"grupo": grupo, "times": times})
     return grupos
 

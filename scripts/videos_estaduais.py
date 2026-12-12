@@ -33,13 +33,17 @@ JANELA = timedelta(days=3)      # só procura se teve jogo encerrado nos último
 CANAIS = {
     "carioca": ["getv", "RecordRio.Oficial", "TV_FERJ"],
     "paulista": ["paulistao", "CazeTV", "TNTSportsBR"],
+    "serieb": ["getv", "xsports.brasil", "espnbrasil", "redetv"],
+    "copa": ["getv", "espnbrasil"],
 }
 # canais cujos títulos às vezes não citam o campeonato ("ARSENAL VENCE O LIVERPOOL | MELHORES MOMENTOS")
-SEM_NOME_DO_CAMPEONATO = {"espnbrasil"}
+SEM_NOME_DO_CAMPEONATO = set()
 # o título tem que citar o campeonato...
 CAMPEONATO = {
     "carioca": re.compile(r"CARIOCA|CARIOCAO"),
     "paulista": re.compile(r"PAULISTAO|CAMPEONATO PAULISTA"),
+    "serieb": re.compile(r"SERIE B"),
+    "copa": re.compile(r"COPA DO BRASIL"),
 }
 # ...e não pode ser de outra categoria (feminino, base, divisões de acesso)
 OUTRA_CATEGORIA = re.compile(r"FEMININ|WOMEN|PAULISTAO F\b|\bF \d{4}|SUB-?\d|COPINHA|\bA2\b|\bA3\b|SERIE B|SEGUNDA DIVISAO|TACA INDEPENDENCIA|"
@@ -63,7 +67,7 @@ APELIDOS = {
 AMBIGUOS = {"DEPORTIVO": ["A CORUNA", "DEPORTIVO LA CORUNA", "DEPORTIVO DE LA CORUNA"]}
 # jogo de liga não tem pênaltis nem eliminação: esses títulos são de copa
 SO_COPA = re.compile(r"PENALTIS|ELIMINA")
-LIGAS = {"premier", "laliga"}
+LIGAS = set()   # ligas sem mata-mata (títulos com pênaltis/eliminação são de copa)
 PREFIXOS = r"^(FC|CF|AFC|SC|AC|SSC|SS|RC|CD|UD|RCD|AS|OGC|SL|SK|FK|GNK|KRC|1\. FC) |"
 PREFIXOS += r" (FC|CF|AFC|SC|CP|FK|SK)$"
 PORTUGUES = [("MUNICH", "MUNIQUE"), ("PRAGUE", "PRAGA"), ("LISBON", "LISBOA"), ("MILAN", "MILAO"), ("ATHENS", "ATENAS")]
@@ -121,7 +125,11 @@ def times_no_titulo(titulo, times):
 
 def jogo_do_video(titulo, publicado, camp_id, jogos, times, handle=""):
     """O jogo encerrado destes dois times que começou até 4 dias antes do vídeo (ou None)."""
-    if "MELHORES MOMENTOS" not in titulo or OUTRA_CATEGORIA.search(titulo):
+    if "MELHORES MOMENTOS" not in titulo:
+        return None
+    outra = OUTRA_CATEGORIA.search(titulo)
+    # na Série B, "SÉRIE B" é justamente o campeonato
+    if outra and not (camp_id == "serieb" and outra.group(0) in ("SERIE B", "SEGUNDA DIVISAO")):
         return None
     if not CAMPEONATO[camp_id].search(titulo) and handle not in SEM_NOME_DO_CAMPEONATO:
         return None
@@ -153,7 +161,7 @@ def main():
         print("Vídeos dos estaduais: sem YOUTUBE_API_KEY.")
         return
     arquivos = {}
-    for arq in (EST,):
+    for arq in (EST, ROOT / "data" / "serieb.json"):
         try:
             arquivos[arq] = json.loads(arq.read_text(encoding="utf-8"))
         except Exception:
