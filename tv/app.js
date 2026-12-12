@@ -764,17 +764,19 @@
 
   function topRow() { for (var i = 0; i < rows.length; i++) if (rows[i].length) return i; return 0; }
 
+  var focused = null;
   function paint() {
-    rows.forEach(function (r, ri) { r.forEach(function (e, ci) {
-      var on = ri === cur.row && ci === cur.col;
-      if (on && e.className.indexOf(' focus') < 0) e.className += ' focus';
-      if (!on) e.className = e.className.replace(/ ?focus/g, '');
-    }); });
     // Rolagem vertical: o topo fica parado até sair do dock.
     var tgt = [null, null, $('matches'), $('est0'), $('est1'), $('highlights'), $('table')][cur.row];
     // a primeira fileira com foco não rola a página (o destaque do topo continua à vista)
     var first = cur.row === topRow();
     var y = tgt && cur.row >= 2 && !first ? -(tgt.parentNode.offsetTop - 70) : 0;
+    var el = rows[cur.row] && rows[cur.row][cur.col];
+    if (focused !== el || (el && el.className.indexOf(' focus') < 0)) {
+      if (focused) focused.className = focused.className.replace(/ ?focus/g, '');
+      if (el && el.className.indexOf(' focus') < 0) el.className += ' focus';
+      focused = el;
+    }
     $('page').style.transform = 'translateY(' + y + 'px)';
     $('brand').style.opacity = cur.row >= 2 && !first ? 0 : 1;
     // Rolagem horizontal dos jogos
@@ -800,8 +802,16 @@
     paint();
   }
 
+  // Segurar a seta do controle dispara dezenas de teclas por segundo; a TV não acompanha
+  // e a navegação "engasga". Aceita no máximo uma seta a cada 90 ms.
+  var lastArrow = 0;
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, K = TV.keys;
+    if (k === K.left || k === K.right || k === K.up || k === K.down) {
+      var agora = Date.now();
+      if (agora - lastArrow < 90) { e.preventDefault(); return; }
+      lastArrow = agora;
+    }
     if (hubLevel) { if (hubKey(k, K)) e.preventDefault(); return; }
     if (picking) {
       var cols = 7, n2 = pickItems.length;
