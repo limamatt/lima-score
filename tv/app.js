@@ -227,6 +227,12 @@
     if (m.lima === 'fim') { closeVideo(); return; }
     pintaTempo();
   });
+  // Com ponteiro ou mouse dá para clicar no vídeo (por exemplo em "Pular anúncio"). O clique leva o foco para dentro
+  // do player e as teclas do controle parariam de chegar aqui: o foco volta logo para a Lima TV.
+  window.addEventListener('blur', function () {
+    if (!video) return;
+    setTimeout(function () { try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.focus(); } catch (e) {} }, 60);
+  });
   // teclas com o vídeo aberto; devolve true se tratou
   function videoKey(k, K) {
     if (!video) return false;
