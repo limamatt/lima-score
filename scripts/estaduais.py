@@ -210,6 +210,15 @@ def main():
             print(f"{camp['nome']}: ESPN falhou ({e.__class__.__name__}); mantendo os dados anteriores", flush=True)
             if camp["id"] in anteriores:
                 saida.append(anteriores[camp["id"]])
+    # melhores momentos achados pelo videos_estaduais.py
+    try:
+        videos = json.loads((ROOT / "data" / "videos_estaduais.json").read_text(encoding="utf-8")).get("jogos", {})
+    except Exception:
+        videos = {}
+    for c in saida:
+        for j in c.get("jogos", []):
+            if j["id"] in videos:
+                j["video"] = videos[j["id"]]["id"]
     novo = {"campeonatos": saida}
     if {"campeonatos": antes.get("campeonatos", [])} == novo:
         return

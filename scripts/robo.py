@@ -21,7 +21,7 @@ NOTICIAS = ROOT / "data" / "noticias.json"
 ARQUIVOS = ["data/site.json", "data/noticias.json", "data/videos.json", "data/estatisticas.json", "data/lives.json",
             "data/escalacoes.json", "data/jogadores.json", "data/vagas.json", "data/provaveis_ge.json", "data/arbitros_cbf.json", "data/gols_avisados.json", "data/cartola.json",
             "data/detalhes.json", "data/janela.json", "data/fichas.json", "data/fichas_mundo.json",
-            "data/highlights.json", "data/estaduais.json"]
+            "data/highlights.json", "data/estaduais.json", "data/videos_estaduais.json"]
 DURACAO_MAX = int(5.5 * 3600)  # fica ligado enquanto houver jogo (limite de segurança: 5h30)
 INTERVALO = 30              # segundos entre conferências durante os jogos
 ESPACO_ENTRE_PUBLICACOES = 6 * 60  # site completo: no máximo a cada 6 min durante os jogos
@@ -184,6 +184,8 @@ def main():
             ultimo_cartola = time.time()
         rodar("update.py")              # placar, tabela e previsões
         rodar("estaduais.py")           # Campeonato Carioca e Paulistão (Lima TV)
+        if volta % 3 == 0:
+            rodar("videos_estaduais.py")  # melhores momentos do Carioca e do Paulistão (Lima TV)
         if (volta == 0 and noticias_velhas()) or time.time() - ultima_noticia > 3600:
             rodar("noticias.py")        # notícias: no máximo 1 vez por hora
             ultima_noticia = time.time()
