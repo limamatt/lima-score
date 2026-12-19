@@ -174,7 +174,11 @@
     var h = teams[j.casa] || {}, a = teams[j.fora] || {};
     return (h.nome || '') + ' ' + (j.gols_casa == null ? '' : j.gols_casa) + ' × ' + (j.gols_fora == null ? '' : j.gols_fora) + ' ' + (a.nome || '') + '  ·  ' + label(j);
   }
+  // Os melhores momentos abrem direto no app do YouTube (pedido do Matt). O player interno continua no código,
+  // desligado: para voltar a tocar dentro da Lima TV, troque VIDEO_NO_YOUTUBE para false.
+  var VIDEO_NO_YOUTUBE = true;
   function playVideo(id, titulo) {
+    if (VIDEO_NO_YOUTUBE) { openApp('youtube', id); return; }
     closeVideo();
     var box = el('div', ''); box.id = 'video';
     box.innerHTML = '<div class="vload"><div class="spin"></div><div>' + esc(titulo || 'Melhores momentos') + '</div></div>' +
